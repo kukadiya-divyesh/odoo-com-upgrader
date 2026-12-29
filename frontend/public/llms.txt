@@ -5,9 +5,13 @@
 ## Primary URL
 - https://odoo.hedonistsolutions.in/
 
-## Supported Odoo Community Version Paths
-- Odoo 10.0 -> 11.0 -> 12.0 -> 13.0 -> 14.0 -> 15.0 -> 16.0 -> 17.0 -> 18.0 -> 19.0 -> 20.0
-- Supports multi-version sequential upgrades (e.g., Odoo 15 to 20, Odoo 16 to 19, Odoo 17 to 18, Odoo 18 to 19, Odoo 19 to 20).
+## Dedicated Version-Hop Migration Guides
+- Odoo 19 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-19-to-20
+- Odoo 18 to 19: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-19
+- Odoo 17 to 18: https://odoo.hedonistsolutions.in/migrate/odoo-17-to-18
+- Odoo 16 to 19 (3-step): https://odoo.hedonistsolutions.in/migrate/odoo-16-to-19
+- Odoo 15 to 20 (5-step): https://odoo.hedonistsolutions.in/migrate/odoo-15-to-20
+- Odoo 10 to 20 (10-step): https://odoo.hedonistsolutions.in/migrate/odoo-10-to-20
 
 ## Key Capabilities
 - Upload `.zip`, `.sql`, and `.dump` backups up to 10 GB via resumable chunked uploads.

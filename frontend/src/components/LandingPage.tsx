@@ -11,9 +11,12 @@ import {
   Zap,
 } from "lucide-react";
 
+import { SEO_MIGRATION_PAGES } from "../data/seoPages";
+
 interface Props {
   onLogin: () => void;
   onSignup: () => void;
+  onOpenPath?: (path: string) => void;
 }
 
 const STEPS = [
@@ -91,7 +94,7 @@ const FAQS = [
 
 const VERSIONS = ["10 → 11", "11 → 12", "12 → 13", "13 → 14", "14 → 15", "15 → 16", "16 → 17", "17 → 18", "18 → 19", "19 → 20"];
 
-export default function LandingPage({ onLogin, onSignup }: Props) {
+export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
   return (
     <div className="app-shell">
       <header className="navbar">
@@ -198,6 +201,27 @@ export default function LandingPage({ onLogin, onSignup }: Props) {
                   Odoo {v}
                 </span>
               ))}
+            </div>
+            <div style={{ marginTop: 28 }}>
+              <span className="label-mono">Popular Upgrade Guides</span>
+              <div className="version-pill-grid" style={{ marginTop: 10 }}>
+                {SEO_MIGRATION_PAGES.map((p) => (
+                  <a
+                    key={p.slug}
+                    href={p.path}
+                    className="version-pill"
+                    style={{ textDecoration: "none", borderColor: "var(--primary-border)", color: "var(--primary)" }}
+                    onClick={(e) => {
+                      if (onOpenPath) {
+                        e.preventDefault();
+                        onOpenPath(p.path);
+                      }
+                    }}
+                  >
+                    Odoo {p.source} → {p.target} Guide
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </section>

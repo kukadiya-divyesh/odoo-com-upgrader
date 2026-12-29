@@ -15,7 +15,7 @@ frontend/dist/
 .env.production
 
 # Runtime data & uploaded backups
-data/
+/data/
 *.db
 *.sqlite3
 

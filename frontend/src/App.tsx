@@ -4,15 +4,54 @@ import AuthPage from "./components/AuthPage";
 import Dashboard from "./components/Dashboard";
 import LandingPage from "./components/LandingPage";
 import MigrationDetail from "./components/MigrationDetail";
+import MigrationGuidePage from "./components/MigrationGuidePage";
 import Navbar from "./components/Navbar";
+import { findSeoPageByPath } from "./data/seoPages";
 import type { User } from "./types";
+
+const DEFAULT_TITLE = "Odoo Community Database Migration (v10 to v20) | Hedonist Solutions";
+const DEFAULT_DESC =
+  "Migrate Odoo Community Edition databases online from Odoo 10, 11, 12, 13, 14, 15, 16, 17, 18, and 19 to Odoo 20. Fast Test & Production upgrades with automatic module inspection, live progress logs, and filestore carry-over — by Hedonist Solutions.";
+
+function updateMeta(title: string, description: string, canonicalPath: string) {
+  document.title = title;
+  const descEl = document.querySelector('meta[name="description"]');
+  if (descEl) descEl.setAttribute("content", description);
+  const canonEl = document.querySelector('link[rel="canonical"]');
+  if (canonEl) canonEl.setAttribute("href", `https://odoo.hedonistsolutions.in${canonicalPath}`);
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
+  const [pathname, setPathname] = useState(window.location.pathname);
   const [publicView, setPublicView] = useState<"landing" | "login" | "register">("landing");
   const [tab, setTab] = useState<"dashboard" | "detail">("dashboard");
   const [activeMigrationId, setActiveMigrationId] = useState<string | null>(null);
+
+  const navigatePath = (nextPath: string) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+    setPathname(nextPath);
+    setPublicView("landing");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    const guide = findSeoPageByPath(pathname);
+    if (guide && !user) {
+      updateMeta(guide.title, guide.metaDescription, guide.path);
+    } else {
+      updateMeta(DEFAULT_TITLE, DEFAULT_DESC, "/");
+    }
+  }, [pathname, user]);
 
   const refreshUser = async () => {
     try {
@@ -35,22 +74,38 @@ export default function App() {
   if (booting) return null;
 
   if (!user) {
-    if (publicView === "landing") {
+    if (publicView === "login" || publicView === "register") {
       return (
-        <LandingPage
-          onLogin={() => setPublicView("login")}
-          onSignup={() => setPublicView("register")}
+        <AuthPage
+          initialMode={publicView}
+          onBack={() => setPublicView("landing")}
+          onAuthenticated={(u) => {
+            setUser(u);
+            setTab("dashboard");
+            navigatePath("/");
+          }}
         />
       );
     }
+
+    const seoPage = findSeoPageByPath(pathname);
+    if (seoPage) {
+      return (
+        <MigrationGuidePage
+          page={seoPage}
+          onHome={() => navigatePath("/")}
+          onLogin={() => setPublicView("login")}
+          onSignup={() => setPublicView("register")}
+          onOpenPath={navigatePath}
+        />
+      );
+    }
+
     return (
-      <AuthPage
-        initialMode={publicView}
-        onBack={() => setPublicView("landing")}
-        onAuthenticated={(u) => {
-          setUser(u);
-          setTab("dashboard");
-        }}
+      <LandingPage
+        onLogin={() => setPublicView("login")}
+        onSignup={() => setPublicView("register")}
+        onOpenPath={navigatePath}
       />
     );
   }
@@ -68,6 +123,7 @@ export default function App() {
           setToken(null);
           setUser(null);
           setPublicView("landing");
+          navigatePath("/");
         }}
       />
 
