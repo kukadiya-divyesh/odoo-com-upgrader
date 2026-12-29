@@ -69,13 +69,16 @@ export function applyDynamicSeo({
   setMetaByProperty("og:title", title);
   setMetaByProperty("og:description", description);
   setMetaByProperty("og:url", fullUrl);
-  setMetaByProperty("og:image", `${SITE_URL}/logo-horizontal.svg`);
+  setMetaByProperty("og:image", `${SITE_URL}/og-image.png`);
+  setMetaByProperty("og:image:type", "image/png");
+  setMetaByProperty("og:image:width", "1200");
+  setMetaByProperty("og:image:height", "630");
 
   // Twitter / X
   setMetaByName("twitter:card", "summary_large_image");
   setMetaByName("twitter:title", title);
   setMetaByName("twitter:description", description);
-  setMetaByName("twitter:image", `${SITE_URL}/logo-horizontal.svg`);
+  setMetaByName("twitter:image", `${SITE_URL}/og-image.png`);
 
   // Dynamic route-specific JSON-LD (BreadcrumbList, FAQPage, HowTo, TechArticle)
   const existing = document.getElementById("dynamic-jsonld");

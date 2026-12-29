@@ -15,9 +15,9 @@ import { SITE_URL, applyDynamicSeo } from "./utils/seoHead";
 
 const DEFAULT_TITLE = "Odoo Community Migration (v9 to v20) | Hedonist Solutions";
 const DEFAULT_DESC =
-  "Migrate Odoo Community databases from v9, 10, 11, 12, 13, 14, 15, 16, 17, 18, or 19 to Odoo 20. Safe Test & Production upgrades with module audit and live logs.";
+  "Online Odoo Community migration tool. Upgrade Odoo 9–19 databases to Odoo 18, 19, or 20 with module audit, neutralized Test mode, live logs & filestore intact.";
 const DEFAULT_KEYWORDS =
-  "Odoo Community migration, Odoo database migration, Odoo upgrade service, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo 10 to 19, Odoo 11 to 19, Odoo 15 to 20, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade";
+  "Odoo Community migration tool, Odoo database migration, Odoo upgrade service, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo 10 to 19, Odoo 11 to 19, Odoo 15 to 20, Odoo 17 to 19, Odoo 18 to 20, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);

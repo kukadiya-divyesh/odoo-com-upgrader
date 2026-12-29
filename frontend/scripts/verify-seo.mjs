@@ -122,7 +122,10 @@ if (fs.existsSync(htmlPath)) {
   assert(html.includes('rel="canonical"'), "index.html missing canonical link");
   assert(html.includes('property="og:title"'), "index.html missing og:title");
   assert(html.includes('property="og:description"'), "index.html missing og:description");
+  assert(html.includes('property="og:image" content="https://odoo.hedonistsolutions.in/og-image.png"'), "index.html og:image must use PNG (og-image.png), not SVG");
   assert(html.includes('name="twitter:card"'), "index.html missing twitter:card");
+  assert(html.includes('name="twitter:image" content="https://odoo.hedonistsolutions.in/og-image.png"'), "index.html twitter:image must use PNG (og-image.png), not SVG");
+  assert(!html.includes('<div id="root"></div>'), "index.html <div id=\"root\"> must contain crawlable fallback HTML");
   const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert(Boolean(ldMatch), "index.html missing JSON-LD structured data");
   if (ldMatch) {
@@ -133,6 +136,9 @@ if (fs.existsSync(htmlPath)) {
     }
   }
 }
+
+// Verify og-image.png exists
+assert(fs.existsSync(path.join(targetDir, "og-image.png")), `Missing og-image.png in ${targetDir}`);
 
 // 5. migrationCatalog.ts meta length audit
 const catalogPath = path.join(FRONTEND_DIR, "src", "data", "migrationCatalog.ts");
