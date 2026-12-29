@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 interface Props {
   onHome: () => void;
   onModuleMigration: () => void;
+  onMigrations?: () => void;
   onLogin: () => void;
   onSignup: () => void;
-  active?: "home" | "modules" | "guide";
+  active?: "home" | "modules" | "migrations" | "guide";
 }
 
 const OTHER_SERVICES = [
@@ -17,7 +18,7 @@ const OTHER_SERVICES = [
   { label: "IoT Integrations", href: "https://hedonistsolutions.in" },
 ];
 
-export default function PublicHeader({ onHome, onModuleMigration, onLogin, onSignup, active }: Props) {
+export default function PublicHeader({ onHome, onModuleMigration, onMigrations, onLogin, onSignup, active }: Props) {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -42,6 +43,14 @@ export default function PublicHeader({ onHome, onModuleMigration, onLogin, onSig
 
       {/* Desktop navigation */}
       <nav className="nav-links public-desktop-nav">
+        {onMigrations && (
+          <button
+            className={`nav-btn ${active === "migrations" ? "active" : ""}`}
+            onClick={onMigrations}
+          >
+            All Migrations
+          </button>
+        )}
         <button
           className={`nav-btn ${active === "modules" ? "active" : ""}`}
           onClick={onModuleMigration}
@@ -104,6 +113,17 @@ export default function PublicHeader({ onHome, onModuleMigration, onLogin, onSig
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="public-mobile-drawer">
+          {onMigrations && (
+            <button
+              className="mobile-drawer-link"
+              onClick={() => {
+                setMobileOpen(false);
+                onMigrations();
+              }}
+            >
+              All Migrations (v9–v20)
+            </button>
+          )}
           <button
             className="mobile-drawer-link"
             onClick={() => {

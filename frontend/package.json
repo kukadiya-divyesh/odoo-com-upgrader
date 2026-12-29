@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "seo:generate": "node scripts/generate-seo.mjs",
+    "seo:verify": "node scripts/verify-seo.mjs",
+    "build": "node scripts/generate-seo.mjs && node scripts/verify-seo.mjs && tsc && vite build && node scripts/verify-seo.mjs --dist",
     "preview": "vite preview"
   },
   "dependencies": {

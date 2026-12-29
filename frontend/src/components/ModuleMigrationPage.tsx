@@ -1,10 +1,12 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, Code2, ExternalLink, Mail, ShieldCheck, Wrench } from "lucide-react";
+import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
 interface Props {
   onHome: () => void;
   onLogin: () => void;
   onSignup: () => void;
+  onOpenPath?: (path: string) => void;
 }
 
 const SCOPE = [
@@ -32,12 +34,13 @@ const CHECKLIST = [
   "End-to-end staging validation before switching production live.",
 ];
 
-export default function ModuleMigrationPage({ onHome, onLogin, onSignup }: Props) {
+export default function ModuleMigrationPage({ onHome, onLogin, onSignup, onOpenPath }: Props) {
   return (
     <div className="app-shell">
       <PublicHeader
         onHome={onHome}
         onModuleMigration={() => undefined}
+        onMigrations={onOpenPath ? () => onOpenPath("/migrations") : undefined}
         onLogin={onLogin}
         onSignup={onSignup}
         active="modules"
@@ -162,17 +165,7 @@ export default function ModuleMigrationPage({ onHome, onLogin, onSignup }: Props
         </section>
       </main>
 
-      <footer className="footer">
-        <div className="footer-inner">
-          <span>© {new Date().getFullYear()} Hedonist Solutions Pvt. Ltd. · Odoo Community Upgrader</span>
-          <span>
-            Surat, Gujarat, India · <a href="mailto:hello@hedonistsolutions.in">hello@hedonistsolutions.in</a> ·{" "}
-            <a href="https://hedonistsolutions.in" target="_blank" rel="noreferrer">
-              hedonistsolutions.in
-            </a>
-          </span>
-        </div>
-      </footer>
+      <PublicFooter onOpenPath={onOpenPath} />
     </div>
   );
 }

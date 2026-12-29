@@ -11,7 +11,8 @@ import {
   Zap,
 } from "lucide-react";
 
-import { SEO_MIGRATION_PAGES } from "../data/seoPages";
+import { POPULAR_MIGRATION_PATHS, SEO_MIGRATION_PAGES } from "../data/seoPages";
+import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
 interface Props {
@@ -76,24 +77,48 @@ const FEATURES = [
 
 const FAQS = [
   {
-    q: "Can I migrate Odoo Community directly from version 15 to 20?",
-    a: "Odoo cannot skip major versions directly. Our platform automatically chains sequential upgrades step-by-step (15.0 → 16.0 → 17.0 → 18.0 → 19.0 → 20.0) into one seamless workflow.",
+    q: "Can I migrate Odoo Community directly from version 9, 10, 11, or 15 to 20?",
+    a: "Odoo cannot skip major versions directly. Our platform automatically chains sequential upgrades step-by-step (for example, 15.0 → 16.0 → 17.0 → 18.0 → 19.0 → 20.0) into one seamless workflow.",
   },
   {
     q: "Which Odoo backup formats are supported?",
     a: "You can upload standard Odoo .zip backups (with filestore), plain .sql dumps, or custom PostgreSQL .dump archives up to 10 GB.",
   },
   {
+    q: "What happens to custom and third-party modules during an upgrade?",
+    a: "Core database tables are upgraded sequentially, while custom/third-party modules are inspected and safely disabled in the UI without deleting underlying table data. You only need to port custom module code once to your final target version.",
+  },
+  {
     q: "What is the difference between Test and Production Migration?",
     a: "Test Migration creates a neutralized copy with scheduled actions, emails, and payment providers paused so you can safely validate the upgrade. Production Migration preserves all active configurations intact.",
   },
   {
+    q: "Is there an upgrade.odoo.com alternative for Odoo Community?",
+    a: "Yes. Hedonist Odoo Upgrader gives Odoo Community Edition users the same simple upload, inspect, upgrade, and download experience without complex OpenUpgrade CLI setup.",
+  },
+  {
     q: "Which Odoo versions are supported?",
-    a: "All major Odoo Community Edition versions from Odoo 10.0 through Odoo 20.0 are supported via sequential version hops.",
+    a: "All major Odoo Community Edition versions from Odoo 9.0 through Odoo 20.0 are supported — 66 direct version-to-version upgrade paths including any source to 18, 19, or 20.",
   },
 ];
 
-const VERSIONS = ["10 → 11", "11 → 12", "12 → 13", "13 → 14", "14 → 15", "15 → 16", "16 → 17", "17 → 18", "18 → 19", "19 → 20"];
+const VERSIONS = [
+  "9 → 10",
+  "10 → 11",
+  "11 → 12",
+  "12 → 13",
+  "13 → 14",
+  "14 → 15",
+  "15 → 16",
+  "16 → 17",
+  "17 → 18",
+  "18 → 19",
+  "19 → 20",
+];
+
+const POPULAR_GUIDE_PAGES = POPULAR_MIGRATION_PATHS.map((path) =>
+  SEO_MIGRATION_PAGES.find((p) => p.path === path)
+).filter((p): p is NonNullable<typeof p> => Boolean(p));
 
 export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
   return (
@@ -101,6 +126,7 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
       <PublicHeader
         onHome={() => onOpenPath?.("/")}
         onModuleMigration={() => onOpenPath?.("/module-migration")}
+        onMigrations={() => onOpenPath?.("/migrations")}
         onLogin={onLogin}
         onSignup={onSignup}
         active="home"
@@ -110,28 +136,28 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
         {/* Hero */}
         <section className="landing-hero">
           <div className="landing-inner">
-            <span className="label-mono">Odoo Community Edition · v10 → v20</span>
+            <span className="label-mono">Odoo Community Edition · v9 → v20</span>
             <h1 className="landing-title">
               Upgrade your Odoo Community database{" "}
               <span className="landing-accent">in minutes.</span>
             </h1>
             <p className="landing-lead">
               A fast, easy-to-use migration portal built by Hedonist Solutions. Upload your backup, detect modules
-              automatically, run sequential upgrades from Odoo 10 to 20, and download your ready upgrade package —
-              no complex setup required.
+              automatically, run sequential upgrades from Odoo 9 to 20 (including 10→20, 11→20, 10→19, or any version
+              to 18/19/20), and download your ready upgrade package — no complex setup required.
             </p>
             <div className="landing-cta-row">
               <button className="btn btn-primary btn-lg" onClick={onSignup}>
                 Start Immediate Upgrade <ArrowRight size={17} />
               </button>
-              <button className="btn btn-lg" onClick={onLogin}>
-                Sign in to Dashboard
+              <button className="btn btn-lg" onClick={() => onOpenPath?.("/migrations")}>
+                Browse All 66 Paths
               </button>
             </div>
             <div className="landing-chips">
-              <span className="badge badge-primary">Odoo 10.0 → 20.0</span>
+              <span className="badge badge-primary">Odoo 9.0 → 20.0</span>
               <span className="badge badge-muted">Up to 10 GB Backups</span>
-              <span className="badge badge-muted">Test & Production Modes</span>
+              <span className="badge badge-muted">Test &amp; Production Modes</span>
               <span className="badge badge-muted">Installable PWA</span>
             </div>
           </div>
@@ -188,16 +214,56 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
               hops in order).
             </p>
             <div className="version-pill-grid">
-              {VERSIONS.map((v) => (
-                <span key={v} className="version-pill">
-                  Odoo {v}
-                </span>
-              ))}
+              {VERSIONS.map((v) => {
+                const match = v.match(/(\d+) → (\d+)/);
+                const hopPath = match ? `/migrate/odoo-${match[1]}-to-${match[2]}` : "/migrations";
+                return (
+                  <a
+                    key={v}
+                    href={hopPath}
+                    className="version-pill"
+                    style={{ textDecoration: "none" }}
+                    onClick={(e) => {
+                      if (onOpenPath) {
+                        e.preventDefault();
+                        onOpenPath(hopPath);
+                      }
+                    }}
+                  >
+                    Odoo {v}
+                  </a>
+                );
+              })}
             </div>
             <div style={{ marginTop: 28 }}>
-              <span className="label-mono">Popular Upgrade Guides</span>
+              <span className="label-mono">Popular Upgrade Guides &amp; Target Hubs</span>
               <div className="version-pill-grid" style={{ marginTop: 10 }}>
-                {SEO_MIGRATION_PAGES.map((p) => (
+                {[
+                  { label: "All to Odoo 20", path: "/migrate/to-odoo-20" },
+                  { label: "All to Odoo 19", path: "/migrate/to-odoo-19" },
+                  { label: "All to Odoo 18", path: "/migrate/to-odoo-18" },
+                ].map((hub) => (
+                  <a
+                    key={hub.path}
+                    href={hub.path}
+                    className="version-pill"
+                    style={{
+                      textDecoration: "none",
+                      background: "var(--primary-soft)",
+                      borderColor: "var(--primary-border)",
+                      color: "var(--primary)",
+                    }}
+                    onClick={(e) => {
+                      if (onOpenPath) {
+                        e.preventDefault();
+                        onOpenPath(hub.path);
+                      }
+                    }}
+                  >
+                    {hub.label}
+                  </a>
+                ))}
+                {POPULAR_GUIDE_PAGES.map((p) => (
                   <a
                     key={p.slug}
                     href={p.path}
@@ -210,9 +276,24 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
                       }
                     }}
                   >
-                    Odoo {p.source} → {p.target} Guide
+                    Odoo {p.sourceMajor} → {p.targetMajor} Guide
                   </a>
                 ))}
+              </div>
+              <div style={{ marginTop: 20 }}>
+                <a
+                  href="/migrations"
+                  className="btn"
+                  style={{ textDecoration: "none" }}
+                  onClick={(e) => {
+                    if (onOpenPath) {
+                      e.preventDefault();
+                      onOpenPath("/migrations");
+                    }
+                  }}
+                >
+                  Browse All 66 Version Migration Pages <ArrowRight size={15} />
+                </a>
               </div>
             </div>
           </div>
@@ -255,17 +336,7 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
         </section>
       </main>
 
-      <footer className="footer">
-        <div className="footer-inner">
-          <span>© {new Date().getFullYear()} Hedonist Solutions Pvt. Ltd. · Odoo Community Upgrader</span>
-          <span>
-            Surat, Gujarat, India · <a href="mailto:hello@hedonistsolutions.in">hello@hedonistsolutions.in</a> ·{" "}
-            <a href="https://hedonistsolutions.in" target="_blank" rel="noreferrer">
-              hedonistsolutions.in
-            </a>
-          </span>
-        </div>
-      </footer>
+      <PublicFooter onOpenPath={onOpenPath} />
     </div>
   );
 }

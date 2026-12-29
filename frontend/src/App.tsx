@@ -4,23 +4,20 @@ import AuthPage from "./components/AuthPage";
 import Dashboard from "./components/Dashboard";
 import LandingPage from "./components/LandingPage";
 import MigrationDetail from "./components/MigrationDetail";
+import MigrationDirectoryPage from "./components/MigrationDirectoryPage";
 import MigrationGuidePage from "./components/MigrationGuidePage";
 import ModuleMigrationPage from "./components/ModuleMigrationPage";
 import Navbar from "./components/Navbar";
-import { findSeoPageByPath } from "./data/seoPages";
+import TopicGuidePage from "./components/TopicGuidePage";
+import { findSeoPageByPath, findTopicPageByPath } from "./data/seoPages";
 import type { User } from "./types";
+import { SITE_URL, applyDynamicSeo } from "./utils/seoHead";
 
-const DEFAULT_TITLE = "Odoo Community Database Migration (v10 to v20) | Hedonist Solutions";
+const DEFAULT_TITLE = "Odoo Community Migration (v9 to v20) | Hedonist Solutions";
 const DEFAULT_DESC =
-  "Migrate Odoo Community Edition databases online from Odoo 10, 11, 12, 13, 14, 15, 16, 17, 18, and 19 to Odoo 20. Fast Test & Production upgrades with automatic module inspection, live progress logs, and filestore carry-over — by Hedonist Solutions.";
-
-function updateMeta(title: string, description: string, canonicalPath: string) {
-  document.title = title;
-  const descEl = document.querySelector('meta[name="description"]');
-  if (descEl) descEl.setAttribute("content", description);
-  const canonEl = document.querySelector('link[rel="canonical"]');
-  if (canonEl) canonEl.setAttribute("href", `https://odoo.hedonistsolutions.in${canonicalPath}`);
-}
+  "Migrate Odoo Community databases from v9, 10, 11, 12, 13, 14, 15, 16, 17, 18, or 19 to Odoo 20. Safe Test & Production upgrades with module audit and live logs.";
+const DEFAULT_KEYWORDS =
+  "Odoo Community migration, Odoo database migration, Odoo upgrade service, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo 10 to 19, Odoo 11 to 19, Odoo 15 to 20, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -47,20 +44,166 @@ export default function App() {
 
   useEffect(() => {
     const clean = pathname.replace(/\/+$/, "") || "/";
-    if (clean === "/module-migration" && !user) {
-      updateMeta(
-        "Migration of Odoo Modules (v10 to v20) | Hedonist Solutions",
-        "Port custom and third-party Odoo modules cleanly from Odoo 10 to 20. Python ORM refactoring, XML view updates, access rules, and staging validation. Contact hello@hedonistsolutions.in.",
-        "/module-migration"
-      );
+    if (user) {
+      applyDynamicSeo({
+        title: DEFAULT_TITLE,
+        description: DEFAULT_DESC,
+        keywords: DEFAULT_KEYWORDS,
+        canonicalPath: "/",
+      });
       return;
     }
-    const guide = findSeoPageByPath(clean);
-    if (guide && !user) {
-      updateMeta(guide.title, guide.metaDescription, guide.path);
-    } else {
-      updateMeta(DEFAULT_TITLE, DEFAULT_DESC, "/");
+
+    if (clean === "/migrations") {
+      applyDynamicSeo({
+        title: "All Odoo Migration Paths (v9 to v20) | Hedonist Solutions",
+        description:
+          "Browse all 66 Odoo Community Edition upgrade paths from v9 to v20, including 9→20, 10→20, 11→20, 10→19, and any version to Odoo 18, 19, or 20 with hop guides.",
+        keywords:
+          "Odoo migration paths, Odoo version upgrade matrix, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo Community upgrade directory",
+        canonicalPath: "/migrations",
+        jsonLd: [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+              { "@type": "ListItem", position: 2, name: "Migrations", item: `${SITE_URL}/migrations` },
+            ],
+          },
+          {
+            "@type": "CollectionPage",
+            name: "Odoo Community Migration Directory (v9 to v20)",
+            url: `${SITE_URL}/migrations`,
+            description: "Complete matrix of 66 sequential Odoo Community Edition database upgrade paths.",
+          },
+        ],
+      });
+      return;
     }
+
+    if (clean === "/module-migration") {
+      applyDynamicSeo({
+        title: "Odoo Module Migration (v9 to v20) | Hedonist Solutions",
+        description:
+          "Port custom and third-party Odoo modules cleanly from Odoo 9 to 20. Python ORM refactoring, XML view updates, access rules, and staging UAT validation.",
+        keywords:
+          "Odoo module migration, port custom Odoo addons, upgrade Odoo custom modules, Odoo XML view migration, Odoo OWL upgrade",
+        canonicalPath: "/module-migration",
+        ogType: "article",
+        jsonLd: [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+              { "@type": "ListItem", position: 2, name: "Module Migration", item: `${SITE_URL}/module-migration` },
+            ],
+          },
+          {
+            "@type": "Service",
+            name: "Custom & Third-Party Odoo Module Migration (v9 to v20)",
+            serviceType: "Software Migration Service",
+            url: `${SITE_URL}/module-migration`,
+            provider: { "@id": "https://hedonistsolutions.in/#organization" },
+          },
+        ],
+      });
+      return;
+    }
+
+    const topic = findTopicPageByPath(clean);
+    if (topic) {
+      applyDynamicSeo({
+        title: topic.title,
+        description: topic.metaDescription,
+        keywords: topic.keywords,
+        canonicalPath: topic.path,
+        ogType: "article",
+        jsonLd: [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+              { "@type": "ListItem", position: 2, name: "Migrations", item: `${SITE_URL}/migrations` },
+              { "@type": "ListItem", position: 3, name: topic.headline, item: `${SITE_URL}${topic.path}` },
+            ],
+          },
+          {
+            "@type": "TechArticle",
+            headline: topic.headline,
+            description: topic.metaDescription,
+            url: `${SITE_URL}${topic.path}`,
+            author: { "@id": "https://hedonistsolutions.in/#organization" },
+            publisher: { "@id": "https://hedonistsolutions.in/#organization" },
+          },
+          ...(topic.faqs.length > 0
+            ? [
+                {
+                  "@type": "FAQPage",
+                  mainEntity: topic.faqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                },
+              ]
+            : []),
+        ],
+      });
+      return;
+    }
+
+    const guide = findSeoPageByPath(clean);
+    if (guide) {
+      applyDynamicSeo({
+        title: guide.title,
+        description: guide.metaDescription,
+        keywords: guide.keywords,
+        canonicalPath: guide.path,
+        ogType: "article",
+        jsonLd: [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+              { "@type": "ListItem", position: 2, name: "Migrations", item: `${SITE_URL}/migrations` },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: `Odoo ${guide.sourceMajor} to ${guide.targetMajor}`,
+                item: `${SITE_URL}${guide.path}`,
+              },
+            ],
+          },
+          {
+            "@type": "HowTo",
+            name: guide.headline,
+            description: guide.metaDescription,
+            step: guide.hops.map((hop, idx) => ({
+              "@type": "HowToStep",
+              position: idx + 1,
+              name: `Upgrade Odoo ${hop}`,
+              text: `Execute sequential database schema and module migration step ${hop} with pre-startup SQL checks and filestore carry-over.`,
+            })),
+          },
+          {
+            "@type": "FAQPage",
+            mainEntity: guide.faqs.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          },
+        ],
+      });
+      return;
+    }
+
+    applyDynamicSeo({
+      title: DEFAULT_TITLE,
+      description: DEFAULT_DESC,
+      keywords: DEFAULT_KEYWORDS,
+      canonicalPath: "/",
+    });
   }, [pathname, user]);
 
   const refreshUser = async () => {
@@ -99,12 +242,37 @@ export default function App() {
     }
 
     const clean = pathname.replace(/\/+$/, "") || "/";
+    if (clean === "/migrations") {
+      return (
+        <MigrationDirectoryPage
+          onHome={() => navigatePath("/")}
+          onLogin={() => setPublicView("login")}
+          onSignup={() => setPublicView("register")}
+          onOpenPath={navigatePath}
+        />
+      );
+    }
+
     if (clean === "/module-migration") {
       return (
         <ModuleMigrationPage
           onHome={() => navigatePath("/")}
           onLogin={() => setPublicView("login")}
           onSignup={() => setPublicView("register")}
+          onOpenPath={navigatePath}
+        />
+      );
+    }
+
+    const topicPage = findTopicPageByPath(clean);
+    if (topicPage) {
+      return (
+        <TopicGuidePage
+          page={topicPage}
+          onHome={() => navigatePath("/")}
+          onLogin={() => setPublicView("login")}
+          onSignup={() => setPublicView("register")}
+          onOpenPath={navigatePath}
         />
       );
     }
@@ -173,7 +341,7 @@ export default function App() {
           <span>© {new Date().getFullYear()} Hedonist Solutions Pvt. Ltd. · Odoo Community Upgrader</span>
           <span>
             Surat, Gujarat, India · <a href="mailto:hello@hedonistsolutions.in">hello@hedonistsolutions.in</a> ·{" "}
-            <a href="https://hedonistsolutions.in" target="_blank" rel="noreferrer">
+            <a href="https://hedonistsolutions.in" target="_blank" rel="noopener noreferrer">
               hedonistsolutions.in
             </a>
           </span>
