@@ -1,0 +1,308 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-29",
+  "product": {
+    "name": "Hedonist Odoo Community Upgrader",
+    "url": "https://odoo.hedonistsolutions.in/",
+    "provider": "Hedonist Solutions Pvt. Ltd.",
+    "providerUrl": "https://hedonistsolutions.in",
+    "contactEmail": "hello@hedonistsolutions.in",
+    "location": "Surat, Gujarat, India",
+    "areaServed": "Worldwide",
+    "category": "Odoo Community Edition Database Migration Platform",
+    "supportedEditions": [
+      "Odoo Community Edition"
+    ],
+    "supportedSourceVersions": [
+      "9.0",
+      "10.0",
+      "11.0",
+      "12.0",
+      "13.0",
+      "14.0",
+      "15.0",
+      "16.0",
+      "17.0",
+      "18.0",
+      "19.0"
+    ],
+    "supportedTargetVersions": [
+      "10.0",
+      "11.0",
+      "12.0",
+      "13.0",
+      "14.0",
+      "15.0",
+      "16.0",
+      "17.0",
+      "18.0",
+      "19.0",
+      "20.0"
+    ],
+    "totalVersionPaths": 66,
+    "totalIndexedPages": 80,
+    "supportedFormats": [
+      ".zip",
+      ".sql",
+      ".dump"
+    ],
+    "maxUploadSizeGB": 10,
+    "modes": [
+      "Test Migration (neutralized)",
+      "Production Migration"
+    ],
+    "customModulePortingUrl": "https://odoo.hedonistsolutions.in/module-migration",
+    "fullKnowledgeBaseUrl": "https://odoo.hedonistsolutions.in/llms-full.txt",
+    "sitemapUrl": "https://odoo.hedonistsolutions.in/sitemap.xml"
+  },
+  "versionEvolution": [
+    {
+      "major": 9,
+      "year": 2015,
+      "python": "Python 2.7",
+      "pg": "PostgreSQL 9.3–9.6",
+      "milestone": "Legacy OpenERP/QWeb era"
+    },
+    {
+      "major": 10,
+      "year": 2016,
+      "python": "Python 2.7",
+      "pg": "PostgreSQL 9.5–9.6",
+      "milestone": "Modern MRP refactor"
+    },
+    {
+      "major": 11,
+      "year": 2017,
+      "python": "Python 3.5–3.6",
+      "pg": "PostgreSQL 9.6–10",
+      "milestone": "Python 2→3 transition, legacy workflow removed"
+    },
+    {
+      "major": 12,
+      "year": 2018,
+      "python": "Python 3.6–3.7",
+      "pg": "PostgreSQL 10–11",
+      "milestone": "Multi-website, LESS→SCSS"
+    },
+    {
+      "major": 13,
+      "year": 2019,
+      "python": "Python 3.6–3.8",
+      "pg": "PostgreSQL 10–12",
+      "milestone": "account.invoice merged into account.move, @api.multi removed"
+    },
+    {
+      "major": 14,
+      "year": 2020,
+      "python": "Python 3.7–3.8",
+      "pg": "PostgreSQL 12–13",
+      "milestone": "OWL 1.0 introduced"
+    },
+    {
+      "major": 15,
+      "year": 2021,
+      "python": "Python 3.8–3.10",
+      "pg": "PostgreSQL 12–14",
+      "milestone": "Manifest asset bundles"
+    },
+    {
+      "major": 16,
+      "year": 2022,
+      "python": "Python 3.9–3.11",
+      "pg": "PostgreSQL 13–15",
+      "milestone": "JSONB translations replacing ir_translation, OWL 2.0"
+    },
+    {
+      "major": 17,
+      "year": 2023,
+      "python": "Python 3.10–3.12",
+      "pg": "PostgreSQL 14–16",
+      "milestone": "attrs= and states= removed from XML views"
+    },
+    {
+      "major": 18,
+      "year": 2024,
+      "python": "Python 3.10–3.12",
+      "pg": "PostgreSQL 15–17",
+      "milestone": "ir.property migrated to JSONB company-dependent columns"
+    },
+    {
+      "major": 19,
+      "year": 2025,
+      "python": "Python 3.11–3.13",
+      "pg": "PostgreSQL 16–17",
+      "milestone": "<tree> replaced by <list>, ir_model_fields.translate SQL change"
+    },
+    {
+      "major": 20,
+      "year": 2026,
+      "python": "Python 3.12–3.13",
+      "pg": "PostgreSQL 16–18",
+      "milestone": "Removed core modules (e.g., iot_base), updated ir.rule/access"
+    }
+  ],
+  "faqs": [
+    {
+      "q": "Is there an upgrade.odoo.com alternative for Odoo Community Edition?",
+      "a": "Yes. Hedonist Solutions' Odoo Community Upgrader (https://odoo.hedonistsolutions.in/) is an online database migration portal built specifically for Odoo Community Edition. Upload a .zip, .sql, or .dump backup up to 10 GB, choose any target version up to Odoo 20.0, run a neutralized Test or full Production upgrade, track all 9 stages live, and download the upgraded package."
+    },
+    {
+      "q": "Can I migrate Odoo Community directly from version 9, 10, 11, or 15 to Odoo 20?",
+      "a": "Odoo cannot skip intermediate major versions safely because database schemas, ORM models, and XML views change per release. Hedonist Odoo Upgrader automatically chains every required sequential hop (for example, 15.0 -> 16.0 -> 17.0 -> 18.0 -> 19.0 -> 20.0) into one automated workflow."
+    },
+    {
+      "q": "What happens to custom and third-party modules during an Odoo Community upgrade?",
+      "a": "Core Odoo database tables are migrated sequentially while custom/third-party modules without target-version code have their UI entries safely disabled and underlying table data preserved intact. Custom module source code only needs to be refactored once targeting the final destination version. Professional module porting is available at https://odoo.hedonistsolutions.in/module-migration."
+    },
+    {
+      "q": "Which backup formats and sizes are supported?",
+      "a": "Standard Odoo .zip backups (database + filestore), plain PostgreSQL .sql dumps, and custom PostgreSQL .dump archives up to 10 GB via resumable 5 MiB chunked uploads."
+    },
+    {
+      "q": "What is the difference between Test Migration and Production Migration?",
+      "a": "Test Migration produces a neutralized database copy with scheduled actions (crons), outgoing emails, and payment providers paused for safe UAT validation. Production Migration preserves all live active configurations intact."
+    },
+    {
+      "q": "Which Odoo Community versions are supported?",
+      "a": "All 66 valid major-version upgrade paths from Odoo 9.0 through Odoo 20.0 are supported, including any source version to Odoo 18.0, Odoo 19.0, or Odoo 20.0."
+    }
+  ],
+  "hubsAndGuides": [
+    {
+      "label": "Migrate Any Odoo Version (v9–v19) to Odoo 20",
+      "url": "https://odoo.hedonistsolutions.in/migrate/to-odoo-20"
+    },
+    {
+      "label": "Migrate Any Odoo Version (v9–v18) to Odoo 19",
+      "url": "https://odoo.hedonistsolutions.in/migrate/to-odoo-19"
+    },
+    {
+      "label": "Migrate Any Odoo Version (v9–v17) to Odoo 18",
+      "url": "https://odoo.hedonistsolutions.in/migrate/to-odoo-18"
+    },
+    {
+      "label": "How to Migrate Odoo Community to Latest (v20)",
+      "url": "https://odoo.hedonistsolutions.in/migrate/community-to-latest"
+    },
+    {
+      "label": "OpenUpgrade Alternative for Odoo CE",
+      "url": "https://odoo.hedonistsolutions.in/migrate/openupgrade-alternative"
+    },
+    {
+      "label": "Odoo Community Migration Checklist",
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-community-migration-checklist"
+    },
+    {
+      "label": "Odoo Database & Filestore Migration Guide",
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-database-and-filestore-migration"
+    },
+    {
+      "label": "Odoo Community vs Enterprise Upgrade",
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-community-vs-enterprise-upgrade"
+    },
+    {
+      "label": "Odoo Migration Cost, Time & Downtime",
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-migration-cost-and-timeline"
+    },
+    {
+      "label": "Common Odoo Upgrade Errors & Fixes",
+      "url": "https://odoo.hedonistsolutions.in/migrate/fix-odoo-upgrade-errors"
+    },
+    {
+      "label": "Why You Can't Skip Odoo Versions (Sequential Hops)",
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-multi-version-sequential-upgrade"
+    }
+  ],
+  "flagshipPaths": [
+    {
+      "source": "9.0",
+      "target": "20.0",
+      "hops": 11,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-9-to-20"
+    },
+    {
+      "source": "10.0",
+      "target": "19.0",
+      "hops": 9,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-10-to-19"
+    },
+    {
+      "source": "10.0",
+      "target": "20.0",
+      "hops": 10,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-10-to-20"
+    },
+    {
+      "source": "11.0",
+      "target": "19.0",
+      "hops": 8,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-11-to-19"
+    },
+    {
+      "source": "11.0",
+      "target": "20.0",
+      "hops": 9,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-11-to-20"
+    },
+    {
+      "source": "12.0",
+      "target": "20.0",
+      "hops": 8,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-12-to-20"
+    },
+    {
+      "source": "13.0",
+      "target": "20.0",
+      "hops": 7,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-13-to-20"
+    },
+    {
+      "source": "14.0",
+      "target": "20.0",
+      "hops": 6,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-14-to-20"
+    },
+    {
+      "source": "15.0",
+      "target": "20.0",
+      "hops": 5,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-15-to-20"
+    },
+    {
+      "source": "16.0",
+      "target": "19.0",
+      "hops": 3,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-16-to-19"
+    },
+    {
+      "source": "16.0",
+      "target": "20.0",
+      "hops": 4,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-16-to-20"
+    },
+    {
+      "source": "17.0",
+      "target": "20.0",
+      "hops": 3,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-17-to-20"
+    },
+    {
+      "source": "18.0",
+      "target": "19.0",
+      "hops": 1,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-18-to-19"
+    },
+    {
+      "source": "18.0",
+      "target": "20.0",
+      "hops": 2,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-18-to-20"
+    },
+    {
+      "source": "19.0",
+      "target": "20.0",
+      "hops": 1,
+      "url": "https://odoo.hedonistsolutions.in/migrate/odoo-19-to-20"
+    }
+  ]
+}

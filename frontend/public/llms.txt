@@ -6,6 +6,8 @@
 - Home: https://odoo.hedonistsolutions.in/
 - Complete Migration Matrix (66 Version Pairs): https://odoo.hedonistsolutions.in/migrations
 - Custom & Third-Party Module Migration: https://odoo.hedonistsolutions.in/module-migration
+- Full AI Knowledge Base: https://odoo.hedonistsolutions.in/llms-full.txt
+- Structured GEO Facts (JSON): https://odoo.hedonistsolutions.in/geo-facts.json
 
 ## Target Version Hubs & Migration Guides
 - Migrate Any Odoo Version (v9–v19) to Odoo 20: https://odoo.hedonistsolutions.in/migrate/to-odoo-20
@@ -102,12 +104,6 @@
 - Odoo 18 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-19
 - Odoo 18 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-20
 - Odoo 19 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-19-to-20
-
-## Key Capabilities
-- Upload `.zip`, `.sql`, and `.dump` backups up to 10 GB via resumable 5 MiB chunked uploads.
-- Automatic detection of Odoo version, PostgreSQL version, installed modules, Enterprise modules, and filestore files.
-- Choice of **Test Migration** (neutralized safe copy with crons, emails, and payments paused) or **Production Migration** (full active data preserved).
-- Real-time 9-stage progress tracking with downloadable logs and packaged output archive.
 
 ## Company & Contact
 - Company: Hedonist Solutions Pvt. Ltd.

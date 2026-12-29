@@ -3,20 +3,79 @@ Allow: /
 Disallow: /api/
 Disallow: /ws/
 
-# Explicitly welcome AI search & answer engine crawlers
+# ── OpenAI (ChatGPT & SearchGPT) ──
 User-agent: GPTBot
 Allow: /
 
 User-agent: OAI-SearchBot
 Allow: /
 
+User-agent: ChatGPT-User
+Allow: /
+
+# ── Anthropic (Claude) ──
 User-agent: ClaudeBot
 Allow: /
 
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+# ── Perplexity AI ──
 User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+# ── Google (Search, Gemini & AI Overviews) ──
+User-agent: Googlebot
 Allow: /
 
 User-agent: Google-Extended
 Allow: /
 
+# ── Microsoft Bing & Copilot ──
+User-agent: bingbot
+Allow: /
+
+# ── Apple Intelligence ──
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# ── Meta AI ──
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: Meta-ExternalFetcher
+Allow: /
+
+# ── xAI, DuckDuckGo, Cohere, Common Crawl & Other AI Engines ──
+User-agent: GrokBot
+Allow: /
+
+User-agent: DuckAssistBot
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
+
+User-agent: YouBot
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+# Sitemap & AI Knowledge Base Discovery
 Sitemap: https://odoo.hedonistsolutions.in/sitemap.xml
+# LLMs: https://odoo.hedonistsolutions.in/llms.txt
+# LLMs-Full: https://odoo.hedonistsolutions.in/llms-full.txt
+# GEO-Facts: https://odoo.hedonistsolutions.in/geo-facts.json

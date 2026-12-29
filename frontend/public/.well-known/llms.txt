@@ -1,0 +1,112 @@
+# Hedonist Solutions — Odoo Community Upgrader
+
+> Automated online Odoo Community Edition database upgrade and migration portal supporting all 66 sequential major-version paths from Odoo 9.0 to Odoo 20.0 (including 9→20, 10→20, 11→20, 10→19, 11→19, and any version to 18, 19, or 20). Built by Hedonist Solutions Pvt. Ltd. (Surat, Gujarat, India) serving businesses worldwide.
+
+## Primary URLs
+- Home: https://odoo.hedonistsolutions.in/
+- Complete Migration Matrix (66 Version Pairs): https://odoo.hedonistsolutions.in/migrations
+- Custom & Third-Party Module Migration: https://odoo.hedonistsolutions.in/module-migration
+- Full AI Knowledge Base: https://odoo.hedonistsolutions.in/llms-full.txt
+- Structured GEO Facts (JSON): https://odoo.hedonistsolutions.in/geo-facts.json
+
+## Target Version Hubs & Migration Guides
+- Migrate Any Odoo Version (v9–v19) to Odoo 20: https://odoo.hedonistsolutions.in/migrate/to-odoo-20
+- Migrate Any Odoo Version (v9–v18) to Odoo 19: https://odoo.hedonistsolutions.in/migrate/to-odoo-19
+- Migrate Any Odoo Version (v9–v17) to Odoo 18: https://odoo.hedonistsolutions.in/migrate/to-odoo-18
+- How to Migrate Odoo Community to Latest (v20): https://odoo.hedonistsolutions.in/migrate/community-to-latest
+- OpenUpgrade Alternative for Odoo CE: https://odoo.hedonistsolutions.in/migrate/openupgrade-alternative
+- Odoo Community Migration Checklist: https://odoo.hedonistsolutions.in/migrate/odoo-community-migration-checklist
+- Odoo Database & Filestore Migration Guide: https://odoo.hedonistsolutions.in/migrate/odoo-database-and-filestore-migration
+- Odoo Community vs Enterprise Upgrade: https://odoo.hedonistsolutions.in/migrate/odoo-community-vs-enterprise-upgrade
+- Odoo Migration Cost, Time & Downtime: https://odoo.hedonistsolutions.in/migrate/odoo-migration-cost-and-timeline
+- Common Odoo Upgrade Errors & Fixes: https://odoo.hedonistsolutions.in/migrate/fix-odoo-upgrade-errors
+- Why You Can't Skip Odoo Versions (Sequential Hops): https://odoo.hedonistsolutions.in/migrate/odoo-multi-version-sequential-upgrade
+
+## Key Direct Upgrade Paths
+- Odoo 9 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-20
+- Odoo 10 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-20
+- Odoo 11 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-20
+- Odoo 10 to 19: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-19
+- Odoo 11 to 19: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-19
+- Odoo 12 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-20
+- Odoo 13 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-20
+- Odoo 14 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-20
+- Odoo 15 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-15-to-20
+- Odoo 16 to 19: https://odoo.hedonistsolutions.in/migrate/odoo-16-to-19
+- Odoo 17 to 18: https://odoo.hedonistsolutions.in/migrate/odoo-17-to-18
+- Odoo 18 to 19: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-19
+- Odoo 19 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-19-to-20
+
+## All 66 Supported Version-to-Version Paths
+- Odoo 9 → 10: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-10
+- Odoo 9 → 11: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-11
+- Odoo 9 → 12: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-12
+- Odoo 9 → 13: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-13
+- Odoo 9 → 14: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-14
+- Odoo 9 → 15: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-15
+- Odoo 9 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-16
+- Odoo 9 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-17
+- Odoo 9 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-18
+- Odoo 9 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-19
+- Odoo 9 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-9-to-20
+- Odoo 10 → 11: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-11
+- Odoo 10 → 12: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-12
+- Odoo 10 → 13: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-13
+- Odoo 10 → 14: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-14
+- Odoo 10 → 15: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-15
+- Odoo 10 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-16
+- Odoo 10 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-17
+- Odoo 10 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-18
+- Odoo 10 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-19
+- Odoo 10 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-10-to-20
+- Odoo 11 → 12: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-12
+- Odoo 11 → 13: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-13
+- Odoo 11 → 14: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-14
+- Odoo 11 → 15: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-15
+- Odoo 11 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-16
+- Odoo 11 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-17
+- Odoo 11 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-18
+- Odoo 11 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-19
+- Odoo 11 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-11-to-20
+- Odoo 12 → 13: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-13
+- Odoo 12 → 14: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-14
+- Odoo 12 → 15: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-15
+- Odoo 12 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-16
+- Odoo 12 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-17
+- Odoo 12 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-18
+- Odoo 12 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-19
+- Odoo 12 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-12-to-20
+- Odoo 13 → 14: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-14
+- Odoo 13 → 15: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-15
+- Odoo 13 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-16
+- Odoo 13 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-17
+- Odoo 13 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-18
+- Odoo 13 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-19
+- Odoo 13 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-13-to-20
+- Odoo 14 → 15: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-15
+- Odoo 14 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-16
+- Odoo 14 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-17
+- Odoo 14 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-18
+- Odoo 14 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-19
+- Odoo 14 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-14-to-20
+- Odoo 15 → 16: https://odoo.hedonistsolutions.in/migrate/odoo-15-to-16
+- Odoo 15 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-15-to-17
+- Odoo 15 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-15-to-18
+- Odoo 15 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-15-to-19
+- Odoo 15 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-15-to-20
+- Odoo 16 → 17: https://odoo.hedonistsolutions.in/migrate/odoo-16-to-17
+- Odoo 16 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-16-to-18
+- Odoo 16 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-16-to-19
+- Odoo 16 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-16-to-20
+- Odoo 17 → 18: https://odoo.hedonistsolutions.in/migrate/odoo-17-to-18
+- Odoo 17 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-17-to-19
+- Odoo 17 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-17-to-20
+- Odoo 18 → 19: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-19
+- Odoo 18 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-20
+- Odoo 19 → 20: https://odoo.hedonistsolutions.in/migrate/odoo-19-to-20
+
+## Company & Contact
+- Company: Hedonist Solutions Pvt. Ltd.
+- Website: https://hedonistsolutions.in
+- Email: hello@hedonistsolutions.in
+- Location: Surat, Gujarat, India (serving global clients)

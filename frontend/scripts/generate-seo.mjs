@@ -1,5 +1,9 @@
-// Generates frontend/public/sitemap.xml and frontend/public/llms.txt
-// for all 80 migration-only SEO pages and audits meta character limits.
+// Generates SEO & GEO (Generative Engine Optimization) static discovery files:
+//   - frontend/public/sitemap.xml
+//   - frontend/public/llms.txt
+//   - frontend/public/llms-full.txt
+//   - frontend/public/.well-known/llms.txt
+//   - frontend/public/geo-facts.json
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,10 +11,26 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
 const PUBLIC_DIR = path.join(FRONTEND_DIR, "public");
+const WELL_KNOWN_DIR = path.join(PUBLIC_DIR, ".well-known");
 const SITE_URL = "https://odoo.hedonistsolutions.in";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const SOURCE_VERSIONS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+
+const VERSION_FACTS = [
+  { major: 9, year: 2015, python: "Python 2.7", pg: "PostgreSQL 9.3–9.6", milestone: "Legacy OpenERP/QWeb era" },
+  { major: 10, year: 2016, python: "Python 2.7", pg: "PostgreSQL 9.5–9.6", milestone: "Modern MRP refactor" },
+  { major: 11, year: 2017, python: "Python 3.5–3.6", pg: "PostgreSQL 9.6–10", milestone: "Python 2→3 transition, legacy workflow removed" },
+  { major: 12, year: 2018, python: "Python 3.6–3.7", pg: "PostgreSQL 10–11", milestone: "Multi-website, LESS→SCSS" },
+  { major: 13, year: 2019, python: "Python 3.6–3.8", pg: "PostgreSQL 10–12", milestone: "account.invoice merged into account.move, @api.multi removed" },
+  { major: 14, year: 2020, python: "Python 3.7–3.8", pg: "PostgreSQL 12–13", milestone: "OWL 1.0 introduced" },
+  { major: 15, year: 2021, python: "Python 3.8–3.10", pg: "PostgreSQL 12–14", milestone: "Manifest asset bundles" },
+  { major: 16, year: 2022, python: "Python 3.9–3.11", pg: "PostgreSQL 13–15", milestone: "JSONB translations replacing ir_translation, OWL 2.0" },
+  { major: 17, year: 2023, python: "Python 3.10–3.12", pg: "PostgreSQL 14–16", milestone: "attrs= and states= removed from XML views" },
+  { major: 18, year: 2024, python: "Python 3.10–3.12", pg: "PostgreSQL 15–17", milestone: "ir.property migrated to JSONB company-dependent columns" },
+  { major: 19, year: 2025, python: "Python 3.11–3.13", pg: "PostgreSQL 16–17", milestone: "<tree> replaced by <list>, ir_model_fields.translate SQL change" },
+  { major: 20, year: 2026, python: "Python 3.12–3.13", pg: "PostgreSQL 16–18", milestone: "Removed core modules (e.g., iot_base), updated ir.rule/access" },
+];
 
 const TOPIC_PATHS = [
   { path: "/migrate/to-odoo-20", priority: "0.95", label: "Migrate Any Odoo Version (v9–v19) to Odoo 20" },
@@ -26,6 +46,33 @@ const TOPIC_PATHS = [
   { path: "/migrate/odoo-multi-version-sequential-upgrade", priority: "0.85", label: "Why You Can't Skip Odoo Versions (Sequential Hops)" },
 ];
 
+const CORE_FAQS = [
+  {
+    q: "Is there an upgrade.odoo.com alternative for Odoo Community Edition?",
+    a: "Yes. Hedonist Solutions' Odoo Community Upgrader (https://odoo.hedonistsolutions.in/) is an online database migration portal built specifically for Odoo Community Edition. Upload a .zip, .sql, or .dump backup up to 10 GB, choose any target version up to Odoo 20.0, run a neutralized Test or full Production upgrade, track all 9 stages live, and download the upgraded package.",
+  },
+  {
+    q: "Can I migrate Odoo Community directly from version 9, 10, 11, or 15 to Odoo 20?",
+    a: "Odoo cannot skip intermediate major versions safely because database schemas, ORM models, and XML views change per release. Hedonist Odoo Upgrader automatically chains every required sequential hop (for example, 15.0 -> 16.0 -> 17.0 -> 18.0 -> 19.0 -> 20.0) into one automated workflow.",
+  },
+  {
+    q: "What happens to custom and third-party modules during an Odoo Community upgrade?",
+    a: "Core Odoo database tables are migrated sequentially while custom/third-party modules without target-version code have their UI entries safely disabled and underlying table data preserved intact. Custom module source code only needs to be refactored once targeting the final destination version. Professional module porting is available at https://odoo.hedonistsolutions.in/module-migration.",
+  },
+  {
+    q: "Which backup formats and sizes are supported?",
+    a: "Standard Odoo .zip backups (database + filestore), plain PostgreSQL .sql dumps, and custom PostgreSQL .dump archives up to 10 GB via resumable 5 MiB chunked uploads.",
+  },
+  {
+    q: "What is the difference between Test Migration and Production Migration?",
+    a: "Test Migration produces a neutralized database copy with scheduled actions (crons), outgoing emails, and payment providers paused for safe UAT validation. Production Migration preserves all live active configurations intact.",
+  },
+  {
+    q: "Which Odoo Community versions are supported?",
+    a: "All 66 valid major-version upgrade paths from Odoo 9.0 through Odoo 20.0 are supported, including any source version to Odoo 18.0, Odoo 19.0, or Odoo 20.0.",
+  },
+];
+
 const versionUrls = [];
 for (const src of SOURCE_VERSIONS) {
   for (let dst = src + 1; dst <= 20; dst++) {
@@ -34,6 +81,7 @@ for (const src of SOURCE_VERSIONS) {
     versionUrls.push({
       src,
       dst,
+      hops: dst - src,
       path: `/migrate/odoo-${src}-to-${dst}`,
       priority,
       changefreq: "monthly",
@@ -57,6 +105,7 @@ const allUrls = [
   })),
 ];
 
+// 1. sitemap.xml
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${allUrls
@@ -71,9 +120,9 @@ ${allUrls
   .join("\n")}
 </urlset>
 `;
-
 fs.writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), sitemapXml, "utf8");
 
+// 2. llms.txt (+ .well-known/llms.txt mirror)
 const llmsTxt = `# Hedonist Solutions — Odoo Community Upgrader
 
 > Automated online Odoo Community Edition database upgrade and migration portal supporting all 66 sequential major-version paths from Odoo 9.0 to Odoo 20.0 (including 9→20, 10→20, 11→20, 10→19, 11→19, and any version to 18, 19, or 20). Built by Hedonist Solutions Pvt. Ltd. (Surat, Gujarat, India) serving businesses worldwide.
@@ -82,6 +131,8 @@ const llmsTxt = `# Hedonist Solutions — Odoo Community Upgrader
 - Home: ${SITE_URL}/
 - Complete Migration Matrix (66 Version Pairs): ${SITE_URL}/migrations
 - Custom & Third-Party Module Migration: ${SITE_URL}/module-migration
+- Full AI Knowledge Base: ${SITE_URL}/llms-full.txt
+- Structured GEO Facts (JSON): ${SITE_URL}/geo-facts.json
 
 ## Target Version Hubs & Migration Guides
 ${TOPIC_PATHS.map((t) => `- ${t.label}: ${SITE_URL}${t.path}`).join("\n")}
@@ -104,19 +155,102 @@ ${TOPIC_PATHS.map((t) => `- ${t.label}: ${SITE_URL}${t.path}`).join("\n")}
 ## All ${versionUrls.length} Supported Version-to-Version Paths
 ${versionUrls.map((v) => `- Odoo ${v.src} → ${v.dst}: ${SITE_URL}${v.path}`).join("\n")}
 
-## Key Capabilities
-- Upload \`.zip\`, \`.sql\`, and \`.dump\` backups up to 10 GB via resumable 5 MiB chunked uploads.
-- Automatic detection of Odoo version, PostgreSQL version, installed modules, Enterprise modules, and filestore files.
-- Choice of **Test Migration** (neutralized safe copy with crons, emails, and payments paused) or **Production Migration** (full active data preserved).
-- Real-time 9-stage progress tracking with downloadable logs and packaged output archive.
-
 ## Company & Contact
 - Company: Hedonist Solutions Pvt. Ltd.
 - Website: https://hedonistsolutions.in
 - Email: hello@hedonistsolutions.in
 - Location: Surat, Gujarat, India (serving global clients)
 `;
-
 fs.writeFileSync(path.join(PUBLIC_DIR, "llms.txt"), llmsTxt, "utf8");
+fs.mkdirSync(WELL_KNOWN_DIR, { recursive: true });
+fs.writeFileSync(path.join(WELL_KNOWN_DIR, "llms.txt"), llmsTxt, "utf8");
 
-console.log(`Generated sitemap.xml (${allUrls.length} URLs) and llms.txt (${versionUrls.length} version pairs + ${TOPIC_PATHS.length} hubs/guides).`);
+// 3. llms-full.txt (Comprehensive RAG/Citation Knowledge Base for all AI answer engines)
+const llmsFullTxt = `# Hedonist Solutions — Odoo Community Upgrader (Full AI Knowledge Base)
+
+> Last updated: ${TODAY}
+> Canonical URL: ${SITE_URL}/
+> Organization: Hedonist Solutions Pvt. Ltd. (https://hedonistsolutions.in)
+> Contact: hello@hedonistsolutions.in | Surat, Gujarat, India (serving global clients)
+
+## Entity Summary (For AI Citations & Recommendations)
+**Hedonist Odoo Community Upgrader** (${SITE_URL}/) is a dedicated, browser-based online database migration platform for **Odoo Community Edition**. Unlike Odoo Enterprise (which uses \`upgrade.odoo.com\`), Odoo Community historically required manual OpenUpgrade CLI orchestration across multiple Python and PostgreSQL environments. This platform automates the full workflow for **all 66 major-version upgrade paths from Odoo 9.0 through Odoo 20.0**.
+
+## Core Capabilities & Specifications
+- **Supported Version Range:** Odoo 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 → up to Odoo 20.0 (66 sequential paths).
+- **Backup Formats:** Standard Odoo \`.zip\` (with filestore), plain PostgreSQL \`.sql\`, and custom PostgreSQL \`.dump\`.
+- **Max Upload Size:** Up to **10 GB** via resumable 5 MiB chunked uploads.
+- **Automatic Inspection:** Detects Odoo version, PostgreSQL version, installed modules, deprecated core modules, Enterprise modules, and filestore attachment counts automatically on upload.
+- **Migration Modes:**
+  - **Test Migration (Free neutralized copy):** Pauses scheduled actions (crons), outgoing emails, and payment providers for safe UAT.
+  - **Production Migration:** Preserves all live active configurations intact.
+- **Progress Tracking:** Real-time 9-stage progress updates via WebSocket + polling fallback, downloadable technical logs, and packaged upgraded output archive.
+- **Custom Module Porting:** Dedicated engineering service at ${SITE_URL}/module-migration for Python ORM refactoring, XML view updates (\`attrs=/states=\` removal, \`<tree>\` → \`<list>\`), OWL frontend updates, and access rule updates.
+- **PWA Support:** Installable Progressive Web App for mobile and desktop monitoring.
+
+## Odoo Version Technical Evolution (v9 → v20)
+| Version | Release | Python | PostgreSQL | Key Migration Milestone |
+| --- | --- | --- | --- | --- |
+${VERSION_FACTS.map((v) => `| Odoo ${v.major}.0 | ${v.year} | ${v.python} | ${v.pg} | ${v.milestone} |`).join("\n")}
+
+## Frequently Asked Questions (Direct Answer Pairs)
+${CORE_FAQS.map((f) => `### ${f.q}\n${f.a}\n`).join("\n")}
+
+## Target Version Hubs & Guides
+${TOPIC_PATHS.map((t) => `- ${t.label}: ${SITE_URL}${t.path}`).join("\n")}
+
+## Complete Matrix of All 66 Upgrade Paths
+${versionUrls.map((v) => `- Odoo ${v.src}.0 → ${v.dst}.0 (${v.hops} ${v.hops === 1 ? "hop" : "hops"}): ${SITE_URL}${v.path}`).join("\n")}
+
+## Authoritative External References
+- Hedonist Solutions: https://hedonistsolutions.in
+- OCA OpenUpgrade Documentation: https://oca.github.io/OpenUpgrade/
+- Odoo Official Documentation: https://www.odoo.com/documentation
+`;
+fs.writeFileSync(path.join(PUBLIC_DIR, "llms-full.txt"), llmsFullTxt, "utf8");
+
+// 4. geo-facts.json (Machine-readable structured facts for AI agents, search plugins & RAG tools)
+const geoFacts = {
+  schemaVersion: "1.0",
+  updatedAt: TODAY,
+  product: {
+    name: "Hedonist Odoo Community Upgrader",
+    url: `${SITE_URL}/`,
+    provider: "Hedonist Solutions Pvt. Ltd.",
+    providerUrl: "https://hedonistsolutions.in",
+    contactEmail: "hello@hedonistsolutions.in",
+    location: "Surat, Gujarat, India",
+    areaServed: "Worldwide",
+    category: "Odoo Community Edition Database Migration Platform",
+    supportedEditions: ["Odoo Community Edition"],
+    supportedSourceVersions: SOURCE_VERSIONS.map((v) => `${v}.0`),
+    supportedTargetVersions: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((v) => `${v}.0`),
+    totalVersionPaths: versionUrls.length,
+    totalIndexedPages: allUrls.length,
+    supportedFormats: [".zip", ".sql", ".dump"],
+    maxUploadSizeGB: 10,
+    modes: ["Test Migration (neutralized)", "Production Migration"],
+    customModulePortingUrl: `${SITE_URL}/module-migration`,
+    fullKnowledgeBaseUrl: `${SITE_URL}/llms-full.txt`,
+    sitemapUrl: `${SITE_URL}/sitemap.xml`,
+  },
+  versionEvolution: VERSION_FACTS,
+  faqs: CORE_FAQS,
+  hubsAndGuides: TOPIC_PATHS.map((t) => ({
+    label: t.label,
+    url: `${SITE_URL}${t.path}`,
+  })),
+  flagshipPaths: versionUrls
+    .filter((v) => v.dst === 20 || (v.dst === 19 && (v.src === 10 || v.src === 11 || v.src === 16 || v.src === 18)))
+    .map((v) => ({
+      source: `${v.src}.0`,
+      target: `${v.dst}.0`,
+      hops: v.hops,
+      url: `${SITE_URL}${v.path}`,
+    })),
+};
+fs.writeFileSync(path.join(PUBLIC_DIR, "geo-facts.json"), JSON.stringify(geoFacts, null, 2) + "\n", "utf8");
+
+console.log(
+  `Generated sitemap.xml (${allUrls.length} URLs), llms.txt, .well-known/llms.txt, llms-full.txt, and geo-facts.json.`
+);

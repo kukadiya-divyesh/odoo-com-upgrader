@@ -60,7 +60,7 @@ if (fs.existsSync(robotsPath)) {
   assert(robots.includes("Allow: /"), "robots.txt missing Allow: /");
 }
 
-// 3. llms.txt checks
+// 3. GEO discovery checks (llms.txt, llms-full.txt, .well-known/llms.txt, geo-facts.json)
 const llmsPath = path.join(targetDir, "llms.txt");
 assert(fs.existsSync(llmsPath), `Missing ${llmsPath}`);
 if (fs.existsSync(llmsPath)) {
@@ -68,6 +68,39 @@ if (fs.existsSync(llmsPath)) {
   assert(llms.includes("/migrate/odoo-9-to-20"), "llms.txt missing odoo-9-to-20");
   assert(llms.includes("/migrate/odoo-10-to-20"), "llms.txt missing odoo-10-to-20");
   assert(llms.includes("/migrate/to-odoo-20"), "llms.txt missing to-odoo-20 hub");
+}
+
+const llmsFullPath = path.join(targetDir, "llms-full.txt");
+assert(fs.existsSync(llmsFullPath), `Missing ${llmsFullPath}`);
+if (fs.existsSync(llmsFullPath)) {
+  const full = fs.readFileSync(llmsFullPath, "utf8");
+  assert(full.includes("Frequently Asked Questions"), "llms-full.txt missing FAQ section");
+  assert(full.includes("Odoo Version Technical Evolution"), "llms-full.txt missing evolution table");
+  assert(full.includes("/migrate/odoo-9-to-20"), "llms-full.txt missing odoo-9-to-20");
+}
+
+const wellKnownLlmsPath = path.join(targetDir, ".well-known", "llms.txt");
+assert(fs.existsSync(wellKnownLlmsPath), `Missing ${wellKnownLlmsPath}`);
+
+const geoFactsPath = path.join(targetDir, "geo-facts.json");
+assert(fs.existsSync(geoFactsPath), `Missing ${geoFactsPath}`);
+if (fs.existsSync(geoFactsPath)) {
+  try {
+    const facts = JSON.parse(fs.readFileSync(geoFactsPath, "utf8"));
+    assert(facts.product?.totalVersionPaths === 66, `geo-facts.json expected 66 paths, got ${facts.product?.totalVersionPaths}`);
+    assert(facts.product?.totalIndexedPages === 80, `geo-facts.json expected 80 pages, got ${facts.product?.totalIndexedPages}`);
+    assert(Array.isArray(facts.faqs) && facts.faqs.length >= 4, "geo-facts.json missing FAQs");
+  } catch (err) {
+    errors.push(`Invalid JSON in geo-facts.json: ${err.message}`);
+  }
+}
+
+// Verify robots.txt explicitly welcomes major AI crawlers
+if (fs.existsSync(robotsPath)) {
+  const robots = fs.readFileSync(robotsPath, "utf8");
+  for (const bot of ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "Applebot-Extended", "Meta-ExternalAgent", "GrokBot", "CCBot"]) {
+    assert(robots.includes(`User-agent: ${bot}`), `robots.txt missing AI crawler: ${bot}`);
+  }
 }
 
 // 4. index.html meta & JSON-LD checks

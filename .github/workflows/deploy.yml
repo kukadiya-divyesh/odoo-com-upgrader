@@ -91,7 +91,7 @@ jobs:
             systemctl restart ocu-backend
             sleep 3
             curl -fsS http://127.0.0.1:8010/api/health
-            for path in / /sitemap.xml /robots.txt /llms.txt /migrations /migrate/to-odoo-20 /migrate/odoo-9-to-20 /migrate/odoo-10-to-20; do
+            for path in / /sitemap.xml /robots.txt /llms.txt /llms-full.txt /.well-known/llms.txt /geo-facts.json /migrations /migrate/to-odoo-20 /migrate/odoo-9-to-20 /migrate/odoo-10-to-20; do
               STATUS=$(curl -sS -o /dev/null -w "%{http_code}" "https://odoo.hedonistsolutions.in${path}")
               echo "SEO check ${path} -> HTTP ${STATUS}"
               test "${STATUS}" -eq 200
