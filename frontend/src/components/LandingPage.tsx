@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { SEO_MIGRATION_PAGES } from "../data/seoPages";
+import PublicHeader from "./PublicHeader";
 
 interface Props {
   onLogin: () => void;
@@ -97,22 +98,13 @@ const VERSIONS = ["10 → 11", "11 → 12", "12 → 13", "13 → 14", "14 → 15
 export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
   return (
     <div className="app-shell">
-      <header className="navbar">
-        <div className="brand">
-          <img src="/logo-horizontal.svg" alt="Hedonist Solutions" className="brand-logo" />
-          <span className="brand-divider" />
-          <span className="brand-product">Odoo Upgrader</span>
-        </div>
-
-        <nav className="nav-links">
-          <button className="btn btn-sm" onClick={onLogin}>
-            Sign in
-          </button>
-          <button className="btn btn-primary btn-sm" onClick={onSignup}>
-            Start Free Upgrade <ArrowRight size={14} />
-          </button>
-        </nav>
-      </header>
+      <PublicHeader
+        onHome={() => onOpenPath?.("/")}
+        onModuleMigration={() => onOpenPath?.("/module-migration")}
+        onLogin={onLogin}
+        onSignup={onSignup}
+        active="home"
+      />
 
       <main className="main-content">
         {/* Hero */}

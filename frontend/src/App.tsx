@@ -5,6 +5,7 @@ import Dashboard from "./components/Dashboard";
 import LandingPage from "./components/LandingPage";
 import MigrationDetail from "./components/MigrationDetail";
 import MigrationGuidePage from "./components/MigrationGuidePage";
+import ModuleMigrationPage from "./components/ModuleMigrationPage";
 import Navbar from "./components/Navbar";
 import { findSeoPageByPath } from "./data/seoPages";
 import type { User } from "./types";
@@ -45,7 +46,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const guide = findSeoPageByPath(pathname);
+    const clean = pathname.replace(/\/+$/, "") || "/";
+    if (clean === "/module-migration" && !user) {
+      updateMeta(
+        "Migration of Odoo Modules (v10 to v20) | Hedonist Solutions",
+        "Port custom and third-party Odoo modules cleanly from Odoo 10 to 20. Python ORM refactoring, XML view updates, access rules, and staging validation. Contact hello@hedonistsolutions.in.",
+        "/module-migration"
+      );
+      return;
+    }
+    const guide = findSeoPageByPath(clean);
     if (guide && !user) {
       updateMeta(guide.title, guide.metaDescription, guide.path);
     } else {
@@ -88,7 +98,18 @@ export default function App() {
       );
     }
 
-    const seoPage = findSeoPageByPath(pathname);
+    const clean = pathname.replace(/\/+$/, "") || "/";
+    if (clean === "/module-migration") {
+      return (
+        <ModuleMigrationPage
+          onHome={() => navigatePath("/")}
+          onLogin={() => setPublicView("login")}
+          onSignup={() => setPublicView("register")}
+        />
+      );
+    }
+
+    const seoPage = findSeoPageByPath(clean);
     if (seoPage) {
       return (
         <MigrationGuidePage

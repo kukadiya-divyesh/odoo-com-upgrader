@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb } from "lucide-react";
 import { SEO_MIGRATION_PAGES, type SeoMigrationPage } from "../data/seoPages";
+import PublicHeader from "./PublicHeader";
 
 interface Props {
   page: SeoMigrationPage;
@@ -14,22 +15,13 @@ export default function MigrationGuidePage({ page, onHome, onLogin, onSignup, on
 
   return (
     <div className="app-shell">
-      <header className="navbar">
-        <button className="brand" onClick={onHome}>
-          <img src="/logo-horizontal.svg" alt="Hedonist Solutions" className="brand-logo" />
-          <span className="brand-divider" />
-          <span className="brand-product">Odoo Upgrader</span>
-        </button>
-
-        <nav className="nav-links">
-          <button className="btn btn-sm" onClick={onLogin}>
-            Sign in
-          </button>
-          <button className="btn btn-primary btn-sm" onClick={onSignup}>
-            Start Upgrade <ArrowRight size={14} />
-          </button>
-        </nav>
-      </header>
+      <PublicHeader
+        onHome={onHome}
+        onModuleMigration={() => onOpenPath("/module-migration")}
+        onLogin={onLogin}
+        onSignup={onSignup}
+        active="guide"
+      />
 
       <main className="main-content">
         <section className="landing-section" style={{ paddingTop: 42 }}>

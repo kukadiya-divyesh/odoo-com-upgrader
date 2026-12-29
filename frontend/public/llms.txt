@@ -5,7 +5,8 @@
 ## Primary URL
 - https://odoo.hedonistsolutions.in/
 
-## Dedicated Version-Hop Migration Guides
+## Dedicated Pages & Version-Hop Guides
+- Migration of Custom & Third-Party Modules: https://odoo.hedonistsolutions.in/module-migration
 - Odoo 19 to 20: https://odoo.hedonistsolutions.in/migrate/odoo-19-to-20
 - Odoo 18 to 19: https://odoo.hedonistsolutions.in/migrate/odoo-18-to-19
 - Odoo 17 to 18: https://odoo.hedonistsolutions.in/migrate/odoo-17-to-18
