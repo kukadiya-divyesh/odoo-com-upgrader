@@ -1,13 +1,16 @@
+import { ArrowLeft } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { api, setToken } from "../api/client";
 import type { User } from "../types";
 
 interface Props {
+  initialMode?: "login" | "register";
+  onBack?: () => void;
   onAuthenticated: (user: User) => void;
 }
 
-export default function AuthPage({ onAuthenticated }: Props) {
-  const [mode, setMode] = useState<"login" | "register">("login");
+export default function AuthPage({ initialMode = "login", onBack, onAuthenticated }: Props) {
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,6 +39,16 @@ export default function AuthPage({ onAuthenticated }: Props) {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div style={{ flex: 1, display: "grid", placeItems: "center", padding: 24 }}>
         <div className="card" style={{ width: "100%", maxWidth: 430, padding: 32 }}>
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="btn btn-sm"
+              style={{ marginBottom: 18, padding: "6px 10px" }}
+            >
+              <ArrowLeft size={14} /> Back to home
+            </button>
+          )}
           <img src="/logo-horizontal.svg" alt="Hedonist Solutions" style={{ height: 32, marginBottom: 20, display: "block" }} />
           <span className="label-mono">Odoo Community Upgrade Portal</span>
           <h1 style={{ fontFamily: "var(--display)", fontSize: 23, fontWeight: 700, margin: "0 0 6px" }}>
@@ -88,7 +101,7 @@ export default function AuthPage({ onAuthenticated }: Props) {
 
       <footer className="footer">
         <div className="footer-inner">
-          <span>© {new Date().getFullYear()} Hedonist Solutions. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Hedonist Solutions Pvt. Ltd.</span>
           <span>
             Need assistance? <a href="mailto:hello@hedonistsolutions.in">hello@hedonistsolutions.in</a>
           </span>

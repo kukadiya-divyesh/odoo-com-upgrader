@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api/client";
 import AuthPage from "./components/AuthPage";
 import Dashboard from "./components/Dashboard";
+import LandingPage from "./components/LandingPage";
 import MigrationDetail from "./components/MigrationDetail";
 import Navbar from "./components/Navbar";
 import type { User } from "./types";
@@ -9,6 +10,7 @@ import type { User } from "./types";
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
+  const [publicView, setPublicView] = useState<"landing" | "login" | "register">("landing");
   const [tab, setTab] = useState<"dashboard" | "detail">("dashboard");
   const [activeMigrationId, setActiveMigrationId] = useState<string | null>(null);
 
@@ -33,7 +35,24 @@ export default function App() {
   if (booting) return null;
 
   if (!user) {
-    return <AuthPage onAuthenticated={(u) => setUser(u)} />;
+    if (publicView === "landing") {
+      return (
+        <LandingPage
+          onLogin={() => setPublicView("login")}
+          onSignup={() => setPublicView("register")}
+        />
+      );
+    }
+    return (
+      <AuthPage
+        initialMode={publicView}
+        onBack={() => setPublicView("landing")}
+        onAuthenticated={(u) => {
+          setUser(u);
+          setTab("dashboard");
+        }}
+      />
+    );
   }
 
   return (
@@ -48,6 +67,7 @@ export default function App() {
         onLogout={() => {
           setToken(null);
           setUser(null);
+          setPublicView("landing");
         }}
       />
 
