@@ -1,0 +1,13 @@
+{
+  "hop": "14.0->15.0",
+  "source_version": "14.0",
+  "target_version": "15.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 74,
+  "removed_modules": ["account_facturx"],
+  "pre_startup_sql": [
+    "Disable removed core EDI helper module account_facturx before loader starts"
+  ],
+  "notes": "Recommended path via OCA/OpenUpgrade 15.0 inside Python 3.8 + PostgreSQL 13 container."
+}

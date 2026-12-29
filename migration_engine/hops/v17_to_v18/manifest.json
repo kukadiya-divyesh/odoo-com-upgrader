@@ -1,0 +1,13 @@
+{
+  "hop": "17.0->18.0",
+  "source_version": "17.0",
+  "target_version": "18.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 39,
+  "removed_modules": [],
+  "pre_startup_sql": [
+    "Preserve ir_property table for post-migration JSONB company-dependent column conversion"
+  ],
+  "notes": "Supports OCA/OpenUpgrade 18.0 or upgrade-util scripts (ir.property -> JSONB)."
+}

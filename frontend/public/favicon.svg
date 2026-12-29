@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <style>
+    .hed-main { fill: #05070B; }
+    .hed-sub  { fill: #1E293B; }
+    @media (prefers-color-scheme: dark) {
+      .hed-main { fill: #F8FAFC; }
+      .hed-sub  { fill: #CBD5E1; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="hedFavCyan" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="50%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#0891B2" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(4.6, -6) scale(1.06)">
+    <rect class="hed-sub"  x="26"  y="24" width="12" height="152" rx="6" />
+    <rect class="hed-main" x="44"  y="12" width="12" height="176" rx="6" />
+    <rect x="64"  y="84" width="12" height="32" rx="6" fill="url(#hedFavCyan)" />
+    <rect x="84"  y="72" width="12" height="56" rx="6" fill="url(#hedFavCyan)" />
+    <rect x="104" y="84" width="12" height="32" rx="6" fill="url(#hedFavCyan)" />
+    <rect class="hed-main" x="124" y="12" width="12" height="176" rx="6" />
+    <rect class="hed-sub"  x="142" y="24" width="12" height="152" rx="6" />
+  </g>
+</svg>

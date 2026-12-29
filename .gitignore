@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+
+# Runtime data & uploaded backups
+data/
+*.db
+*.sqlite3
+
+# Generated test zip fixtures
+tests/*.zip
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/

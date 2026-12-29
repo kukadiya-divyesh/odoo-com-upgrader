@@ -1,0 +1,13 @@
+{
+  "hop": "11.0->12.0",
+  "source_version": "11.0",
+  "target_version": "12.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 52,
+  "removed_modules": ["product_extended"],
+  "pre_startup_sql": [
+    "Prepare mail_activity and multi-website columns before OpenUpgrade 12.0 starts"
+  ],
+  "notes": "Run via OCA/OpenUpgrade 12.0 inside Python 3.6 + PostgreSQL 10 container."
+}

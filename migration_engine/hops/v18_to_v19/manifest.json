@@ -1,0 +1,13 @@
+{
+  "hop": "18.0->19.0",
+  "source_version": "18.0",
+  "target_version": "19.0",
+  "status": "ready",
+  "engine": "ast_upgrade_util",
+  "hand_written_steps": 77,
+  "removed_modules": [],
+  "pre_startup_sql": [
+    "Convert ir_model_fields.translate from boolean to selection format BEFORE Odoo 19 loader starts"
+  ],
+  "notes": "AST diff + upgrade-util + pre-startup SQL conversion before Odoo loader executes."
+}

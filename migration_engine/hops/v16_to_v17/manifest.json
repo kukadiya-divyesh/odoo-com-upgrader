@@ -1,0 +1,13 @@
+{
+  "hop": "16.0->17.0",
+  "source_version": "16.0",
+  "target_version": "17.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 71,
+  "removed_modules": ["note"],
+  "pre_startup_sql": [
+    "Identify views containing legacy attrs=/states= attributes for Odoo 17 conversion"
+  ],
+  "notes": "View attrs/states conversion to direct invisible/readonly/required expressions."
+}

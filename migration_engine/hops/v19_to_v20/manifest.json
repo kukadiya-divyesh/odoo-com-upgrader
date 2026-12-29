@@ -1,0 +1,22 @@
+{
+  "hop": "19.0->20.0",
+  "source_version": "19.0",
+  "target_version": "20.0",
+  "status": "ready",
+  "engine": "ast_upgrade_util",
+  "hand_written_steps": 29,
+  "removed_modules": [
+    "iot_base",
+    "spreadsheet_dashboard_purchase_stock"
+  ],
+  "pre_startup_sql": [
+    "Ensure removed standard modules are marked uninstalled cleanly",
+    "Prepare ir_model_fields metadata for Odoo 20 loader compatibility"
+  ],
+  "post_upgrade_notes": [
+    "Convert custom ir.rule and ir.model.access records to Odoo 20 ir.access structure",
+    "Flag QWeb/email templates referencing removed res.partner followup methods/fields",
+    "Preserve removed model tables (e.g., res_bank) intact for manual inspection"
+  ],
+  "notes": "Primary end-to-end hop modeled on OCU Community 19 -> 20 migration lifecycle."
+}

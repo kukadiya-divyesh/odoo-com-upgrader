@@ -1,0 +1,13 @@
+{
+  "hop": "15.0->16.0",
+  "source_version": "15.0",
+  "target_version": "16.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 90,
+  "removed_modules": ["note", "web_kanban_gauge"],
+  "pre_startup_sql": [
+    "Prepare translatable columns for JSONB translation migration (ir_translation -> jsonb)"
+  ],
+  "notes": "JSONB translation storage migration across translatable columns."
+}

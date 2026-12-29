@@ -1,0 +1,19 @@
+{
+  "name": "Hedonist Odoo Upgrader",
+  "short_name": "Odoo Upgrader",
+  "description": "Upgrade Odoo Community Edition databases from v10 to v20 — by Hedonist Solutions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0891b2",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

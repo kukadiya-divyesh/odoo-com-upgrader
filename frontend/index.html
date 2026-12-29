@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Primary Global SEO -->
+    <title>Odoo Community Database Migration (v10 to v20) | Hedonist Solutions</title>
+    <meta
+      name="description"
+      content="Migrate Odoo Community Edition databases online from Odoo 10, 11, 12, 13, 14, 15, 16, 17, 18, and 19 to Odoo 20. Fast Test & Production upgrades with automatic module inspection, live progress logs, and filestore carry-over — by Hedonist Solutions."
+    />
+    <meta
+      name="keywords"
+      content="Odoo Community migration, Odoo database migration, Odoo upgrade service, Odoo 10 to 20, Odoo 15 to 20, Odoo 16 to 19, Odoo 17 to 18, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade, Hedonist Solutions"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="Hedonist Solutions Pvt. Ltd." />
+    <link rel="canonical" href="https://odoo.hedonistsolutions.in/" />
+    <link rel="alternate" hreflang="en" href="https://odoo.hedonistsolutions.in/" />
+    <link rel="alternate" hreflang="x-default" href="https://odoo.hedonistsolutions.in/" />
+
+    <!-- Open Graph (Google / LinkedIn / Facebook / WhatsApp) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hedonist Solutions — Odoo Upgrader" />
+    <meta property="og:title" content="Odoo Community Database Migration (v10 to v20) | Hedonist Solutions" />
+    <meta
+      property="og:description"
+      content="Upgrade Odoo Community databases sequentially from v10 to v20 with Test & Production modes, automatic module inspection, live progress tracking, and PWA mobile access."
+    />
+    <meta property="og:url" content="https://odoo.hedonistsolutions.in/" />
+    <meta property="og:image" content="https://odoo.hedonistsolutions.in/logo-horizontal.svg" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Odoo Community Database Migration (v10 to v20)" />
+    <meta
+      name="twitter:description"
+      content="Upgrade Odoo Community Edition databases from Odoo 10 to 20 online — by Hedonist Solutions."
+    />
+    <meta name="twitter:image" content="https://odoo.hedonistsolutions.in/logo-horizontal.svg" />
+
+    <!-- PWA & Mobile -->
+    <meta name="theme-color" content="#0891b2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Odoo Upgrader" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+
+    <!-- Fonts (matching hedonistsolutions.in) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (JSON-LD) for Google Rich Results & AI Search Engines -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://hedonistsolutions.in/#organization",
+            "name": "Hedonist Solutions Pvt. Ltd.",
+            "url": "https://hedonistsolutions.in",
+            "email": "hello@hedonistsolutions.in",
+            "logo": "https://odoo.hedonistsolutions.in/logo-horizontal.svg",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Surat",
+              "addressRegion": "Gujarat",
+              "addressCountry": "IN"
+            },
+            "areaServed": "Worldwide"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://odoo.hedonistsolutions.in/#app",
+            "name": "Hedonist Odoo Community Upgrader",
+            "url": "https://odoo.hedonistsolutions.in/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web, iOS, Android, Windows, macOS, Linux",
+            "description": "Online Odoo Community Edition database migration platform supporting sequential version upgrades from Odoo 10.0 to Odoo 20.0.",
+            "publisher": {
+              "@id": "https://hedonistsolutions.in/#organization"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD",
+              "description": "Free Test Migration mode with neutralized database"
+            }
+          },
+          {
+            "@type": "Service",
+            "name": "Odoo Community Database Migration (v10 to v20)",
+            "serviceType": "ERP Database Migration",
+            "provider": {
+              "@id": "https://hedonistsolutions.in/#organization"
+            },
+            "areaServed": "Worldwide",
+            "description": "Sequential major-version Odoo Community Edition database upgrades including module inspection, filestore carry-over, Test and Production modes, and technical logs."
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Can I migrate Odoo Community directly from version 15 to 20?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Odoo cannot skip major versions directly. Our platform automatically chains sequential upgrades step-by-step (15.0 -> 16.0 -> 17.0 -> 18.0 -> 19.0 -> 20.0) into one seamless workflow."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which Odoo backup formats are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can upload standard Odoo .zip backups (with filestore), plain .sql dumps, or custom PostgreSQL .dump archives up to 10 GB."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is the difference between Test Migration and Production Migration?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Test Migration creates a neutralized copy with scheduled actions, emails, and payment providers paused so you can safely validate the upgrade. Production Migration preserves all active configurations intact."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which Odoo versions are supported for Community migration?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "All major Odoo Community Edition versions from Odoo 10.0 through Odoo 20.0 are supported via sequential version hops."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

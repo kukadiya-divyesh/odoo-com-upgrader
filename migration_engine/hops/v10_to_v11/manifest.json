@@ -1,0 +1,14 @@
+{
+  "hop": "10.0->11.0",
+  "source_version": "10.0",
+  "target_version": "11.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 64,
+  "removed_modules": ["base_action_rule", "report", "procurement"],
+  "pre_startup_sql": [
+    "Prepare workflow table deprecation (wkf* tables removed in Odoo 11)",
+    "Normalize ir_module_module states for merged modules (report -> base, procurement -> stock)"
+  ],
+  "notes": "Python 2.7 -> Python 3.5 boundary. Run inside isolated Python 3.5 + PostgreSQL 10 + OCA/OpenUpgrade 11.0 container."
+}

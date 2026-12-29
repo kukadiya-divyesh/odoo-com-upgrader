@@ -1,0 +1,13 @@
+{
+  "hop": "13.0->14.0",
+  "source_version": "13.0",
+  "target_version": "14.0",
+  "status": "ready",
+  "engine": "openupgrade",
+  "hand_written_steps": 68,
+  "removed_modules": ["product_email_template"],
+  "pre_startup_sql": [
+    "Prepare mail_thread and sale_order_line metadata before OpenUpgrade 14.0"
+  ],
+  "notes": "Run via OCA/OpenUpgrade 14.0 inside Python 3.8 + PostgreSQL 12 container."
+}
