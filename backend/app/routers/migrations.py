@@ -45,6 +45,7 @@ def _migration_to_dict(m: Migration) -> dict:
         "summary": summary,
         "result_available": bool(m.result_path and Path(m.result_path).exists()),
         "result_size": m.result_size,
+        "kit_available": (settings.RESULTS_DIR / f"{m.id}_odoo{normalize_major(m.target_version)}_migration_kit.zip").exists(),
         "duration_seconds": m.duration_seconds,
         "created_at": m.created_at,
         "started_at": m.started_at,
@@ -216,6 +217,26 @@ def download_migration_result(
     return FileResponse(path=m.result_path, filename=out_name, media_type="application/zip")
 
 
+@router.get("/api/migrations/{migration_id}/kit")
+def download_migration_kit(
+    migration_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    m = (
+        db.query(Migration)
+        .filter(Migration.id == migration_id, Migration.user_id == current_user.id)
+        .first()
+    )
+    if not m:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Migration not found")
+    kit_path = settings.RESULTS_DIR / f"{m.id}_odoo{normalize_major(m.target_version)}_migration_kit.zip"
+    if not kit_path.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Migration kit not available")
+    out_name = f"migration_kit_{normalize_major(m.source_version)}_to_{normalize_major(m.target_version)}_{Path(m.filename).stem}.zip"
+    return FileResponse(path=str(kit_path), filename=out_name, media_type="application/zip")
+
+
 @router.post("/api/migrations/{migration_id}/cancel")
 def cancel_migration(
     migration_id: str,
@@ -249,6 +270,9 @@ def delete_migration(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Migration not found")
     if m.result_path and Path(m.result_path).exists():
         Path(m.result_path).unlink(missing_ok=True)
+    kit_path = settings.RESULTS_DIR / f"{m.id}_odoo{normalize_major(m.target_version)}_migration_kit.zip"
+    if kit_path.exists():
+        kit_path.unlink(missing_ok=True)
     db.delete(m)
     db.commit()
     return {"deleted": True, "id": migration_id}

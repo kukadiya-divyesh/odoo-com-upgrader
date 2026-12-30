@@ -158,7 +158,7 @@ export default function MigrationDetail({ migrationId, onBack, onCompleted }: Pr
             <div style={{ fontSize: 14, color: "var(--text-muted)", marginTop: 6 }}>{migration.status_message}</div>
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {isRunning && (
               <button className="btn btn-danger btn-sm" onClick={() => void api.cancelMigration(migration.id)}>
                 <StopCircle size={15} /> Cancel
@@ -167,14 +167,29 @@ export default function MigrationDetail({ migrationId, onBack, onCompleted }: Pr
             {migration.result_available && (
               <button
                 className="btn btn-primary"
-                onClick={() =>
+                onClick={() => {
+                  const baseName = migration.filename.replace(/\.(zip|sql|dump)$/i, "");
                   void api.downloadWithAuth(
                     `/api/migrations/${migration.id}/download`,
-                    `migrated_${migration.target_version}_${migration.filename}`
-                  )
-                }
+                    `migrated_${migration.target_version}_${baseName}.zip`
+                  );
+                }}
               >
-                <Download size={15} /> Download Odoo {migration.target_version} Backup
+                <Download size={15} /> Download Odoo Backup (.zip)
+              </button>
+            )}
+            {(migration.kit_available || Boolean(migration.summary?.kit_available)) && (
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  const baseName = migration.filename.replace(/\.(zip|sql|dump)$/i, "");
+                  void api.downloadWithAuth(
+                    `/api/migrations/${migration.id}/kit`,
+                    `migration_kit_${migration.source_version}_to_${migration.target_version}_${baseName}.zip`
+                  );
+                }}
+              >
+                <Download size={14} /> Migration Kit (.zip)
               </button>
             )}
           </div>
@@ -193,9 +208,37 @@ export default function MigrationDetail({ migrationId, onBack, onCompleted }: Pr
           </div>
           <div className="stat-card">
             <div className="stat-label">Archive Size</div>
-            <div className="stat-value">{formatBytes(migration.file_size)}</div>
+            <div className="stat-value">{formatBytes(migration.result_size ?? migration.file_size)}</div>
           </div>
         </div>
+
+        {migration.status === "completed" && (
+          <div
+            className="banner-warning"
+            style={{
+              marginTop: 14,
+              background: migration.summary?.odoo_restore_ready ? "var(--success-soft)" : "var(--warning-soft)",
+              borderColor: migration.summary?.odoo_restore_ready ? "var(--success-border)" : "var(--warning-border)",
+              color: migration.summary?.odoo_restore_ready ? "var(--success)" : "var(--warning)",
+              fontSize: 13,
+              lineHeight: 1.55,
+            }}
+          >
+            <div>
+              <strong>Archive check:</strong>{" "}
+              {migration.summary?.dump_sql_included
+                ? `root dump.sql (${formatBytes(Number(migration.summary.dump_sql_size || 0))}), manifest.json, and ${Number(migration.summary.filestore_files_carried || 0)} filestore file(s) included — valid Odoo Restore structure.`
+                : "No plain dump.sql was found in the uploaded file (if you uploaded a binary .dump, convert it with pg_restore on your server)."}
+            </div>
+            {!migration.summary?.schema_upgraded && (
+              <div style={{ marginTop: 4, color: "var(--text-muted)" }}>
+                Note: This web runner packages the Odoo-uploadable archive and analysis report without running live Odoo{" "}
+                {migration.source_version}–{migration.target_version} ORM containers. Download the{" "}
+                <strong>Migration Kit (.zip)</strong> to execute the sequential hop scripts on your PostgreSQL + Odoo server.
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="stage-list">
           {STAGES.map((label, idx) => {

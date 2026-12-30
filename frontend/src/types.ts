@@ -42,6 +42,8 @@ export interface MigrationRecord {
   summary: Record<string, unknown>;
   result_available: boolean;
   result_size: number | null;
+  kit_available?: boolean;
+  kit_size?: number | null;
   duration_seconds: number | null;
   created_at: string;
   started_at: string | null;

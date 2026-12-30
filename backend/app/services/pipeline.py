@@ -72,6 +72,60 @@ def _check_cancelled(db, migration_id: str) -> bool:
     return bool(m and m.cancel_requested)
 
 
+def _normalize_zip_entry(name: str) -> str:
+    clean = name.replace("\\", "/").lstrip("./").lstrip("/")
+    if clean in ("dump.sql", "manifest.json") or clean.startswith("filestore/"):
+        return clean
+    if "/filestore/" in clean:
+        return clean.split("/filestore/", 1)[1] and "filestore/" + clean.split("/filestore/", 1)[1]
+    if clean.endswith("/dump.sql"):
+        return "dump.sql"
+    if clean.endswith("/manifest.json"):
+        return "manifest.json"
+    return clean
+
+
+def _safe_neutralization_sql() -> str:
+    return (
+        "\n-- === OCU Neutralization (Testing Mode) ===\n"
+        "DO $$\n"
+        "BEGIN\n"
+        "    IF to_regclass('public.ir_cron') IS NOT NULL THEN\n"
+        "        UPDATE ir_cron SET active = false WHERE id > 0;\n"
+        "    END IF;\n"
+        "    IF to_regclass('public.ir_mail_server') IS NOT NULL THEN\n"
+        "        UPDATE ir_mail_server SET active = false WHERE id > 0;\n"
+        "    END IF;\n"
+        "    IF to_regclass('public.fetchmail_server') IS NOT NULL THEN\n"
+        "        UPDATE fetchmail_server SET active = false WHERE id > 0;\n"
+        "    END IF;\n"
+        "    IF to_regclass('public.payment_provider') IS NOT NULL THEN\n"
+        "        UPDATE payment_provider SET state = 'disabled' WHERE state <> 'disabled';\n"
+        "    END IF;\n"
+        "    IF to_regclass('public.payment_acquirer') IS NOT NULL THEN\n"
+        "        UPDATE payment_acquirer SET website_published = false;\n"
+        "    END IF;\n"
+        "END $$;\n"
+    )
+
+
+def _try_convert_pgdump_to_sql(dump_path: Path) -> Optional[bytes]:
+    """Converts a custom PostgreSQL .dump archive to plain SQL when pg_restore is installed."""
+    import subprocess
+    if shutil.which("pg_restore") is None:
+        return None
+    try:
+        proc = subprocess.run(
+            ["pg_restore", "--no-owner", "--no-privileges", "-f", "-", str(dump_path)],
+            capture_output=True,
+            check=True,
+            timeout=600,
+        )
+        return proc.stdout if proc.stdout else None
+    except Exception:
+        return None
+
+
 def _build_result_package(
     migration: Migration,
     upload: Optional[Upload],
@@ -79,15 +133,91 @@ def _build_result_package(
     generated_sql: str,
     report: dict,
     log_lines: list[str],
-) -> tuple[Path, int]:
-    result_path = settings.RESULTS_DIR / f"{migration.id}_odoo{normalize_major(migration.target_version)}.zip"
-    with zipfile.ZipFile(result_path, "w", compression=zipfile.ZIP_DEFLATED) as out_zf:
-        out_zf.writestr("migration_report.json", json.dumps(report, indent=2))
-        out_zf.writestr("migration_log.txt", "\n".join(log_lines) + "\n")
-        out_zf.writestr("generated_pre_startup_and_cleanup.sql", generated_sql)
-        out_zf.writestr("hop_manifests.json", json.dumps(hop_manifests, indent=2))
+) -> tuple[Path, int, Path, int, dict]:
+    dst_major = normalize_major(migration.target_version)
+    src_major = normalize_major(migration.source_version)
+    result_path = settings.RESULTS_DIR / f"{migration.id}_odoo{dst_major}.zip"
+    kit_path = settings.RESULTS_DIR / f"{migration.id}_odoo{dst_major}_migration_kit.zip"
 
-        # Bundle exact pre/post/end scripts for every hop in the chain
+    dump_sql_bytes: Optional[bytes] = None
+    manifest_data: dict = {}
+    filestore_carried = 0
+
+    # 1. Clean Odoo-restorable backup ZIP (strictly root dump.sql + manifest.json + filestore/*)
+    with zipfile.ZipFile(result_path, "w", compression=zipfile.ZIP_DEFLATED) as out_zf:
+        if upload and Path(upload.stored_path).exists():
+            src_path = Path(upload.stored_path)
+            if zipfile.is_zipfile(src_path):
+                with zipfile.ZipFile(src_path, "r") as in_zf:
+                    entries = [i for i in in_zf.infolist() if not i.is_dir()]
+                    sql_candidates = [i for i in entries if _normalize_zip_entry(i.filename) == "dump.sql"]
+                    if not sql_candidates:
+                        sql_candidates = [i for i in entries if i.filename.lower().endswith(".sql")]
+                    if sql_candidates:
+                        dump_sql_bytes = in_zf.read(sql_candidates[0].filename)
+
+                    manifest_candidates = [i for i in entries if _normalize_zip_entry(i.filename) == "manifest.json"]
+                    if manifest_candidates:
+                        try:
+                            parsed = json.loads(in_zf.read(manifest_candidates[0].filename).decode("utf-8", errors="ignore"))
+                            if isinstance(parsed, dict):
+                                manifest_data = parsed
+                        except Exception:
+                            pass
+
+                    seen_fs: set[str] = set()
+                    for info in entries:
+                        normalized = _normalize_zip_entry(info.filename)
+                        if normalized.startswith("filestore/") and normalized not in seen_fs:
+                            seen_fs.add(normalized)
+                            out_zf.writestr(normalized, in_zf.read(info.filename))
+                            filestore_carried += 1
+            elif src_path.suffix.lower() == ".sql":
+                dump_sql_bytes = src_path.read_bytes()
+            elif src_path.suffix.lower() == ".dump":
+                converted = _try_convert_pgdump_to_sql(src_path)
+                if converted:
+                    dump_sql_bytes = converted
+                else:
+                    out_zf.writestr("dump.pgdump", src_path.read_bytes())
+
+        dump_sql_included = False
+        dump_sql_size = 0
+        if dump_sql_bytes:
+            if migration.migration_type == "testing":
+                dump_sql_bytes = dump_sql_bytes + _safe_neutralization_sql().encode("utf-8")
+            out_zf.writestr("dump.sql", dump_sql_bytes)
+            dump_sql_included = True
+            dump_sql_size = len(dump_sql_bytes)
+
+        manifest_data.setdefault("db_name", Path(migration.filename).stem)
+        manifest_data.setdefault("source_version", manifest_data.get("version") or migration.source_version)
+        manifest_data["target_version"] = migration.target_version
+        manifest_data.setdefault("version", migration.source_version)
+        manifest_data.setdefault("major_version", normalize_major(str(manifest_data["version"])))
+        manifest_data["neutralized"] = migration.migration_type == "testing"
+        manifest_data["schema_upgraded"] = False
+        manifest_data["runner_mode"] = migration.runner_mode
+        manifest_data["odoo_restore_ready"] = dump_sql_included
+        out_zf.writestr("manifest.json", json.dumps(manifest_data, indent=2))
+
+    # 2. Separate Migration Kit ZIP (scripts, pre-startup SQL, report, logs)
+    archive_meta = {
+        "dump_sql_included": dump_sql_included,
+        "dump_sql_size": dump_sql_size,
+        "manifest_included": True,
+        "odoo_restore_ready": dump_sql_included,
+        "schema_upgraded": False,
+        "kit_available": True,
+        "filestore_files_carried": filestore_carried,
+    }
+    full_report = {**report, **archive_meta}
+    with zipfile.ZipFile(kit_path, "w", compression=zipfile.ZIP_DEFLATED) as kit_zf:
+        kit_zf.writestr("migration_report.json", json.dumps(full_report, indent=2))
+        kit_zf.writestr("migration_log.txt", "\n".join(log_lines) + "\n")
+        kit_zf.writestr("generated_pre_startup_and_cleanup.sql", generated_sql)
+        kit_zf.writestr("hop_manifests.json", json.dumps(hop_manifests, indent=2))
+
         for hm in hop_manifests:
             hop_str = hm.get("hop", "")
             if "->" in hop_str:
@@ -98,57 +228,21 @@ def _build_result_package(
                 for script_name in ("pre_startup.sql", "pre_migration.py", "post_migration.py", "end_migration.py"):
                     sp = hop_dir / script_name
                     if sp.exists():
-                        out_zf.writestr(f"scripts/v{s_int}_to_v{d_int}/{script_name}", sp.read_text(encoding="utf-8"))
+                        kit_zf.writestr(f"scripts/v{s_int}_to_v{d_int}/{script_name}", sp.read_text(encoding="utf-8"))
 
-        # Copy uploaded dump / manifest / filestore metadata if present
-        if upload and Path(upload.stored_path).exists() and zipfile.is_zipfile(upload.stored_path):
-            with zipfile.ZipFile(upload.stored_path, "r") as in_zf:
-                for name in in_zf.namelist():
-                    if name == "manifest.json":
-                        try:
-                            manifest = json.loads(in_zf.read(name).decode("utf-8", errors="ignore"))
-                            manifest["migrated_from"] = migration.source_version
-                            manifest["version"] = migration.target_version
-                            manifest["neutralized"] = migration.migration_type == "testing"
-                            out_zf.writestr("manifest.json", json.dumps(manifest, indent=2))
-                        except Exception:
-                            out_zf.writestr(name, in_zf.read(name))
-                    elif name.startswith("filestore/") and not name.endswith("/"):
-                        # Carry over filestore files faithfully (just like OCU's carried filestore step)
-                        out_zf.writestr(name, in_zf.read(name))
-        else:
-            out_zf.writestr(
-                "manifest.json",
-                json.dumps(
-                    {
-                        "db_name": Path(migration.filename).stem,
-                        "version": migration.target_version,
-                        "migrated_from": migration.source_version,
-                        "neutralized": migration.migration_type == "testing",
-                        "runner_mode": migration.runner_mode,
-                    },
-                    indent=2,
-                ),
-            )
-
-        out_zf.writestr(
+        kit_zf.writestr(
             "README.txt",
             (
-                f"OCU Local Migration Package ({migration.source_version} -> {migration.target_version})\n"
+                f"OCU Migration Kit ({migration.source_version} -> {migration.target_version})\n"
                 f"Mode: {migration.migration_type}\n"
-                f"Runner: {migration.runner_mode}\n"
-                "\n"
-                "Included files:\n"
-                "- migration_report.json (summary, module analysis, warnings)\n"
-                "- migration_log.txt (full structured migration log)\n"
-                "- generated_pre_startup_and_cleanup.sql (SQL hooks to apply before/after Odoo upgrade)\n"
-                "- hop_manifests.json (metadata for every sequential version hop)\n"
-                "- filestore/* (carried over from uploaded backup when present)\n"
+                f"Runner: {migration.runner_mode}\n\n"
+                "1. Odoo Backup ZIP contains root dump.sql, manifest.json, and filestore/*.\n"
+                "2. This Migration Kit ZIP contains the sequential hop scripts, pre-startup SQL, report, and logs\n"
+                f"   for running v{src_major} -> v{dst_major} hops via migration_engine/run_hop.py on a PostgreSQL + Odoo server.\n"
             ),
         )
 
-    size = result_path.stat().st_size
-    return result_path, size
+    return result_path, result_path.stat().st_size, kit_path, kit_path.stat().st_size, archive_meta
 
 
 async def run_migration_pipeline(migration_id: str) -> None:
@@ -478,7 +572,7 @@ async def run_migration_pipeline(migration_id: str) -> None:
         log_lines = [f"[{l.timestamp.isoformat()}] [{l.level.upper()}] {l.message}" for l in all_logs]
         generated_sql = "\n\n".join(sql_sections)
 
-        result_path, result_size = _build_result_package(
+        result_path, result_size, _kit_path, _kit_size, archive_meta = _build_result_package(
             migration=migration,
             upload=upload,
             hop_manifests=hop_manifests,
@@ -486,8 +580,20 @@ async def run_migration_pipeline(migration_id: str) -> None:
             report=summary,
             log_lines=log_lines,
         )
+        summary.update(archive_meta)
 
         # Stage 9: Finalizing
+        await _emit(
+            db,
+            migration,
+            (
+                f"Odoo backup ZIP packaged with root dump.sql ({archive_meta['dump_sql_size'] / (1024 * 1024):.2f} MB), manifest.json, and {archive_meta['filestore_files_carried']} filestore file(s)"
+                if archive_meta["dump_sql_included"]
+                else "Warning: No plain dump.sql available (custom .dump requires pg_restore on server)"
+            ),
+            level="success" if archive_meta["dump_sql_included"] else "warning",
+            stage="exporting",
+        )
         await _emit(
             db,
             migration,

@@ -1,0 +1,5 @@
+{
+  "name": "Odoo Community Migration (v9 to v20) | Hedonist Solutions",
+  "description": "Online Odoo Community migration tool. Upgrade Odoo 9–19 databases to Odoo 18, 19, or 20 with module audit, neutralized Test mode, live logs & filestore intact.",
+  "requestFramePermissions": []
+}
