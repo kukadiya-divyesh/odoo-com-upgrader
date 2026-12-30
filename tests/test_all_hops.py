@@ -73,25 +73,36 @@ async def run_pipeline_test(db, user, upload, src_ver: str, dst_ver: str, expect
     await run_migration_pipeline(m.id)
     db.refresh(m)
     assert m.status == "completed", f"Expected completed for {src_ver}->{dst_ver}, got {m.status}: {m.status_message}"
-    assert m.result_path and Path(m.result_path).exists(), "Result zip missing"
+    assert m.result_path and Path(m.result_path).exists(), "Result backup zip missing"
+    kit_path = Path(m.result_path).with_name(Path(m.result_path).stem + "_migration_kit.zip")
+    assert kit_path.exists(), f"Migration kit zip missing: {kit_path}"
 
+    # 1. Verify clean Odoo-restorable backup ZIP
     with zipfile.ZipFile(m.result_path, "r") as zf:
-        names = set(zf.namelist())
+        backup_names = set(zf.namelist())
+        assert "manifest.json" in backup_names, f"Missing manifest.json in backup zip: {backup_names}"
+        if upload is not None:
+            assert "dump.sql" in backup_names, f"Missing root dump.sql in backup zip: {backup_names}"
+
+    # 2. Verify separate Migration Kit ZIP (report, logs, pre-startup SQL, manifests, scripts)
+    with zipfile.ZipFile(kit_path, "r") as kit_zf:
+        names = set(kit_zf.namelist())
         assert "migration_report.json" in names
         assert "migration_log.txt" in names
         assert "generated_pre_startup_and_cleanup.sql" in names
         assert "hop_manifests.json" in names
-        manifests = json.loads(zf.read("hop_manifests.json").decode("utf-8"))
+        manifests = json.loads(kit_zf.read("hop_manifests.json").decode("utf-8"))
         assert len(manifests) == expected_hop_count, f"Expected {expected_hop_count} manifests, got {len(manifests)}"
         for v in range(int(src_ver), int(dst_ver)):
             for fn in ("pre_startup.sql", "pre_migration.py", "post_migration.py", "end_migration.py"):
                 expected = f"scripts/v{v}_to_v{v+1}/{fn}"
-                assert expected in names, f"Missing {expected} in result zip"
-    # Clean up test migration row and zip
+                assert expected in names, f"Missing {expected} in migration kit zip"
+    # Clean up test migration row and both zips
     Path(m.result_path).unlink(missing_ok=True)
+    kit_path.unlink(missing_ok=True)
     db.delete(m)
     db.commit()
-    print(f"[PASS] Pipeline end-to-end {src_ver}.0 -> {dst_ver}.0 ({expected_hop_count} hop(s), all scripts bundled)")
+    print(f"[PASS] Pipeline end-to-end {src_ver}.0 -> {dst_ver}.0 ({expected_hop_count} hop(s), backup + kit zips verified)")
 
 
 def main():

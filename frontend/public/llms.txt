@@ -1,6 +1,6 @@
 # Hedonist Solutions — Odoo Community Upgrader
 
-> Automated online Odoo Community Edition database upgrade and migration portal supporting all 66 sequential major-version paths from Odoo 9.0 to Odoo 20.0 (including 9→20, 10→20, 11→20, 10→19, 11→19, and any version to 18, 19, or 20). Built by Hedonist Solutions Pvt. Ltd. (Surat, Gujarat, India) serving businesses worldwide.
+> Automated online Odoo Community Edition database upgrade and migration portal covering all 66 sequential paths from Odoo 9.0 to Odoo 20.0 (11 hops, including Python 2.7 to 3.12+ and PostgreSQL 9.x to 18). Built by Hedonist Solutions Pvt. Ltd. (Surat, Gujarat, India) as an upgrade.odoo.com and OpenUpgrade alternative serving businesses worldwide.
 
 ## Primary URLs
 - Home: https://odoo.hedonistsolutions.in/

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "product": {
     "name": "Hedonist Odoo Community Upgrader",
     "url": "https://odoo.hedonistsolutions.in/",
@@ -48,8 +48,37 @@
     ],
     "maxUploadSizeGB": 10,
     "modes": [
-      "Test Migration (neutralized)",
-      "Production Migration"
+      "Test Migration (Free neutralized)",
+      "Production Migration (₹8,000 INR India / $100 USD International)"
+    ],
+    "pricing": {
+      "testMode": {
+        "amount": 0,
+        "currency": "USD",
+        "label": "Free neutralized Test database"
+      },
+      "productionIndia": {
+        "amount": 8000,
+        "currency": "INR",
+        "paymentProvider": "Razorpay"
+      },
+      "productionInternational": {
+        "amount": 100,
+        "currency": "USD",
+        "paymentProvider": "Razorpay"
+      }
+    },
+    "whatWeDid": [
+      "All 11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths online, including Python 2.7 to 3.12+",
+      "Mapped breaking schema, ORM, XML view, JSONB translation, and removed-module changes",
+      "Restore-ready Odoo backup ZIP packaging (root dump.sql, manifest.json, intact filestore/)",
+      "Live remote worker execution with real-time 9-stage WebSocket log streaming"
+    ],
+    "whatWeDeliver": [
+      "Odoo-restorable database backup ZIP (root dump.sql + manifest.json + filestore/)",
+      "Separate Migration Kit ZIP (hop manifests, pre-startup & cleanup SQL, module report, README)",
+      "Module & Enterprise addon risk audit report",
+      "Downloadable 9-stage live migration log transcript"
     ],
     "customModulePortingUrl": "https://odoo.hedonistsolutions.in/module-migration",
     "fullKnowledgeBaseUrl": "https://odoo.hedonistsolutions.in/llms-full.txt",
@@ -161,6 +190,14 @@
     {
       "q": "What is the difference between Test Migration and Production Migration?",
       "a": "Test Migration produces a neutralized database copy with scheduled actions (crons), outgoing emails, and payment providers paused for safe UAT validation. Production Migration preserves all live active configurations intact."
+    },
+    {
+      "q": "How much does Odoo Community database migration cost?",
+      "a": "Every account includes 2 free Test / Neutralized migrations. Production migrations cost ₹8,000 INR for customers in India and $100 USD for international customers, paid securely via Razorpay."
+    },
+    {
+      "q": "What do you deliver after an Odoo Community migration completes?",
+      "a": "Every completed run delivers a restore-ready Odoo backup .zip (root dump.sql, manifest.json, and complete filestore/), a separate Migration Kit .zip (hop manifests, pre-startup SQL scripts, and README), a module and Enterprise risk audit report, and full 9-stage log transcripts."
     },
     {
       "q": "Which Odoo Community versions are supported?",
