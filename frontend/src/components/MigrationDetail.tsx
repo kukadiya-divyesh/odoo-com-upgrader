@@ -212,29 +212,58 @@ export default function MigrationDetail({ migrationId, onBack, onCompleted }: Pr
           </div>
         </div>
 
+        {migration.status === "queued" && migration.runner_mode === "remote_worker" && (
+          <div
+            className="banner-warning"
+            style={{
+              marginTop: 14,
+              background: "var(--primary-soft)",
+              borderColor: "var(--primary-border)",
+              color: "var(--primary-active)",
+              fontSize: 13,
+              lineHeight: 1.55,
+            }}
+          >
+            Waiting for a connected migration worker server to claim this job. Start <code>worker_agent.py</code> from the{" "}
+            <strong>Workers</strong> tab to begin executing live Odoo {migration.source_version} → {migration.target_version} hops and streaming logs here.
+          </div>
+        )}
+
         {migration.status === "completed" && (
           <div
             className="banner-warning"
             style={{
               marginTop: 14,
-              background: migration.summary?.odoo_restore_ready ? "var(--success-soft)" : "var(--warning-soft)",
-              borderColor: migration.summary?.odoo_restore_ready ? "var(--success-border)" : "var(--warning-border)",
-              color: migration.summary?.odoo_restore_ready ? "var(--success)" : "var(--warning)",
+              background: migration.summary?.schema_upgraded
+                ? "var(--success-soft)"
+                : migration.summary?.odoo_restore_ready
+                  ? "var(--primary-soft)"
+                  : "var(--warning-soft)",
+              borderColor: migration.summary?.schema_upgraded
+                ? "var(--success-border)"
+                : migration.summary?.odoo_restore_ready
+                  ? "var(--primary-border)"
+                  : "var(--warning-border)",
+              color: migration.summary?.schema_upgraded
+                ? "var(--success)"
+                : migration.summary?.odoo_restore_ready
+                  ? "var(--primary-active)"
+                  : "var(--warning)",
               fontSize: 13,
               lineHeight: 1.55,
             }}
           >
             <div>
-              <strong>Archive check:</strong>{" "}
+              <strong>
+                {migration.summary?.schema_upgraded ? "Live schema upgraded:" : "Archive check:"}
+              </strong>{" "}
               {migration.summary?.dump_sql_included
-                ? `root dump.sql (${formatBytes(Number(migration.summary.dump_sql_size || 0))}), manifest.json, and ${Number(migration.summary.filestore_files_carried || 0)} filestore file(s) included — valid Odoo Restore structure.`
+                ? `root dump.sql (${formatBytes(Number(migration.summary.dump_sql_size || 0))}), manifest.json, and ${Number(migration.summary.filestore_files_carried || 0)} filestore file(s) included — ready for Odoo Restore Database.`
                 : "No plain dump.sql was found in the uploaded file (if you uploaded a binary .dump, convert it with pg_restore on your server)."}
             </div>
             {!migration.summary?.schema_upgraded && (
               <div style={{ marginTop: 4, color: "var(--text-muted)" }}>
-                Note: This web runner packages the Odoo-uploadable archive and analysis report without running live Odoo{" "}
-                {migration.source_version}–{migration.target_version} ORM containers. Download the{" "}
-                <strong>Migration Kit (.zip)</strong> to execute the sequential hop scripts on your PostgreSQL + Odoo server.
+                Note: Schema hops were not executed on this container. Connect a server in the <strong>Workers</strong> tab for live PostgreSQL/Odoo upgrades, or run the <strong>Migration Kit (.zip)</strong> scripts on your server.
               </div>
             )}
           </div>

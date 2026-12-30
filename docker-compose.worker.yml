@@ -1,0 +1,57 @@
+# Run this on your Linux/Docker VPS to connect a REAL live Odoo migration worker
+# to the online OCU web portal.
+#
+# Quick start:
+#   export OCU_SERVER_URL="https://your-portal-url"
+#   export OCU_WORKER_TOKEN="ocu_wrk_..."
+#   docker compose -f docker-compose.worker.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo_worker_password
+      POSTGRES_DB: postgres
+    volumes:
+      - worker_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    image: python:3.12-slim
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - OCU_SERVER_URL=${OCU_SERVER_URL}
+      - OCU_WORKER_TOKEN=${OCU_WORKER_TOKEN}
+      - OCU_WORKER_NAME=${OCU_WORKER_NAME:-vps-odoo-worker}
+      - PGHOST=postgres
+      - PGPORT=5432
+      - PGUSER=odoo
+      - PGPASSWORD=odoo_worker_password
+      # Uncomment and configure your Odoo / OpenUpgrade binaries or Docker runner images:
+      # - ODOO_RUNNER_IMAGE_11=ocu-runner:11
+      # - ODOO_RUNNER_IMAGE_12=ocu-runner:12
+      # - ODOO_RUNNER_IMAGE_13=ocu-runner:13
+      # - ODOO_RUNNER_IMAGE_14=ocu-runner:14
+      # - ODOO_RUNNER_IMAGE_15=ocu-runner:15
+      # - ODOO_RUNNER_IMAGE_16=ocu-runner:16
+      # - ODOO_RUNNER_IMAGE_17=ocu-runner:17
+      # - ODOO_RUNNER_IMAGE_18=ocu-runner:18
+      # - ODOO_RUNNER_IMAGE_19=ocu-runner:19
+      # - ODOO_RUNNER_IMAGE_20=ocu-runner:20
+    volumes:
+      - ./migration_engine:/opt/migration_engine:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: >
+      sh -c "apt-get update -qq && apt-get install -y -qq postgresql-client docker.io > /dev/null &&
+             python3 /opt/migration_engine/worker_agent.py"
+
+volumes:
+  worker_pgdata:

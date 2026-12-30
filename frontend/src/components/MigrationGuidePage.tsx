@@ -4,6 +4,7 @@ import {
   getRelatedMigrationPages,
   type SeoMigrationPage,
 } from "../data/seoPages";
+import MigrationDeliverables from "./MigrationDeliverables";
 import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
@@ -172,6 +173,8 @@ export default function MigrationGuidePage({ page, onHome, onLogin, onSignup, on
                 ))}
               </ul>
             </section>
+
+            <MigrationDeliverables compact targetVersion={page.targetMajor} />
 
             <section className="card" style={{ marginBottom: 26 }}>
               <span className="label-mono">People Also Ask</span>

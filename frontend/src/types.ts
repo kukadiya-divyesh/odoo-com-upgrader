@@ -82,3 +82,63 @@ export interface HopManifest {
     end_migration: boolean;
   };
 }
+
+export interface WorkerRecord {
+  id: string;
+  name: string;
+  hostname: string;
+  status: "online" | "busy" | "offline";
+  supported_versions: string[];
+  psql_available: boolean;
+  pg_dump_available: boolean;
+  pg_restore_available: boolean;
+  docker_available: boolean;
+  odoo_versions_configured: string[];
+  active_migration_id: string | null;
+  last_heartbeat: string;
+  created_at: string;
+}
+
+export interface WorkerTokenRecord {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+}
+
+export interface BillingPricing {
+  country_code: string;
+  is_india: boolean;
+  currency: "INR" | "USD";
+  amount: number;
+  amount_minor: number;
+  display_price: string;
+  free_test_mode: boolean;
+  require_credits: boolean;
+  razorpay_configured: boolean;
+  webhook_configured?: boolean;
+  india_price_display?: string;
+  international_price_display?: string;
+}
+
+export interface BillingOrder {
+  id: string;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  country_code: string;
+  currency: "INR" | "USD";
+  amount: number;
+  amount_minor: number;
+  credits_granted: number;
+  status: "created" | "paid" | "failed";
+  receipt: string;
+  created_at: string;
+  paid_at: string | null;
+}
+
+export interface RazorpayCheckoutResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+

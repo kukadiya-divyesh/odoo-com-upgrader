@@ -10,6 +10,14 @@ import express, { type NextFunction, type Request, type Response } from "express
 import jwt from "jsonwebtoken";
 import multer from "multer";
 import { WebSocket, WebSocketServer } from "ws";
+import {
+  canStartMigration,
+  getPricingForCountry,
+  resolveCountryFromHeaders,
+  shouldRefundMigrationCredit,
+  verifyRazorpayPaymentSignature,
+  verifyRazorpayWebhookSignature,
+} from "./server/billing.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "frontend");
@@ -31,9 +39,30 @@ const ACCESS_TOKEN_EXPIRE_SECONDS = 60 * 60 * 24 * 7;
 const WS_TOKEN_EXPIRE_SECONDS = 60 * 10;
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MiB
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
-const FREE_TESTS_LIMIT = Number(process.env.FREE_TESTS_LIMIT || 100);
-const REQUIRE_CREDITS = String(process.env.REQUIRE_CREDITS || "false").toLowerCase() === "true";
+const FREE_TESTS_LIMIT = 2;
+// Production migrations always require paid credits (INR 8,000 India / USD 100 international)
+// unless ALLOW_FREE_PRODUCTION=true is explicitly set for local development.
+const REQUIRE_CREDITS = String(process.env.ALLOW_FREE_PRODUCTION || "false").toLowerCase() !== "true";
 const BACKUP_RETENTION_DAYS = Number(process.env.BACKUP_RETENTION_DAYS || 3);
+const PRICE_INR_PRODUCTION = Number(process.env.PRICE_INR_PRODUCTION || 8000);
+const PRICE_USD_PRODUCTION = Number(process.env.PRICE_USD_PRODUCTION || 100);
+const DEFAULT_PRICING_COUNTRY = String(process.env.DEFAULT_PRICING_COUNTRY || "US").trim().toUpperCase();
+const RAZORPAY_KEY_ID = String(process.env.RAZORPAY_KEY_ID || "").trim();
+const RAZORPAY_KEY_SECRET = String(process.env.RAZORPAY_KEY_SECRET || "").trim();
+const RAZORPAY_WEBHOOK_SECRET = String(process.env.RAZORPAY_WEBHOOK_SECRET || "").trim();
+
+function isRazorpayConfigured(): boolean {
+  return Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET);
+}
+
+function getRequestPricing(req: Request) {
+  const country = resolveCountryFromHeaders(req.headers, DEFAULT_PRICING_COUNTRY);
+  return getPricingForCountry(country, {
+    inrAmount: PRICE_INR_PRODUCTION,
+    usdAmount: PRICE_USD_PRODUCTION,
+    defaultCountry: DEFAULT_PRICING_COUNTRY,
+  });
+}
 
 // --- Types ---
 interface UserEntity {
@@ -102,6 +131,10 @@ interface MigrationEntity {
   kit_size: number | null;
   duration_seconds: number | null;
   cancel_requested: boolean;
+  credit_deducted?: boolean;
+  credit_refunded?: boolean;
+  free_test_reserved?: boolean;
+  free_test_refunded?: boolean;
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
@@ -133,6 +166,51 @@ interface AuthedRequest extends Request {
   currentUser?: UserEntity;
 }
 
+interface WorkerEntity {
+  id: string;
+  user_id: string;
+  name: string;
+  hostname: string;
+  supported_versions: string[];
+  psql_available: boolean;
+  pg_dump_available: boolean;
+  pg_restore_available: boolean;
+  docker_available: boolean;
+  odoo_bins: Record<string, string>;
+  active_migration_id: string | null;
+  last_heartbeat: string;
+  created_at: string;
+}
+
+interface WorkerTokenEntity {
+  id: string;
+  user_id: string;
+  name: string;
+  token_hash: string;
+  prefix: string;
+  created_at: string;
+}
+
+interface WorkerAuthedRequest extends Request {
+  workerToken?: WorkerTokenEntity;
+}
+
+interface PaymentOrderEntity {
+  id: string;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  user_id: string;
+  country_code: string;
+  currency: "INR" | "USD";
+  amount: number;
+  amount_minor: number;
+  credits_granted: number;
+  status: "created" | "paid" | "failed";
+  receipt: string;
+  created_at: string;
+  paid_at: string | null;
+}
+
 // --- In-Memory Data Store ---
 const users = new Map<string, UserEntity>();
 const usersByEmail = new Map<string, UserEntity>();
@@ -140,7 +218,122 @@ const uploadSessions = new Map<string, UploadSessionEntity>();
 const uploads = new Map<string, UploadEntity>();
 const migrations = new Map<string, MigrationEntity>();
 const migrationLogs = new Map<string, MigrationLogEntity[]>();
+const workers = new Map<string, WorkerEntity>();
+const workerTokens = new Map<string, WorkerTokenEntity>();
+const paymentOrders = new Map<string, PaymentOrderEntity>();
+const paymentOrdersByRazorpayId = new Map<string, PaymentOrderEntity>();
 let nextLogId = 1;
+
+function refundMigrationCreditOnce(migration: MigrationEntity): boolean {
+  const user = users.get(migration.user_id);
+  if (
+    migration.migration_type === "testing" &&
+    migration.free_test_reserved &&
+    !migration.free_test_refunded
+  ) {
+    migration.free_test_refunded = true;
+    if (user && user.free_tests_used > 0) {
+      user.free_tests_used -= 1;
+      return true;
+    }
+    return false;
+  }
+
+  if (!shouldRefundMigrationCredit(migration)) return false;
+  migration.credit_refunded = true;
+  if (user) {
+    user.credits += 1;
+    return true;
+  }
+  return false;
+}
+
+function fulfillPaymentOrder(order: PaymentOrderEntity, paymentId: string): boolean {
+  if (order.status === "paid") return false;
+  order.status = "paid";
+  order.razorpay_payment_id = paymentId || order.razorpay_payment_id;
+  order.paid_at = nowIso();
+  const user = users.get(order.user_id);
+  if (user) {
+    user.credits += order.credits_granted;
+  }
+  return true;
+}
+
+function paymentOrderToResponse(o: PaymentOrderEntity) {
+  return {
+    id: o.id,
+    razorpay_order_id: o.razorpay_order_id,
+    razorpay_payment_id: o.razorpay_payment_id,
+    country_code: o.country_code,
+    currency: o.currency,
+    amount: o.amount,
+    amount_minor: o.amount_minor,
+    credits_granted: o.credits_granted,
+    status: o.status,
+    receipt: o.receipt,
+    created_at: o.created_at,
+    paid_at: o.paid_at,
+  };
+}
+
+const WORKER_HEARTBEAT_TIMEOUT_MS = 45_000;
+
+function hashWorkerToken(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function getWorkerStatus(w: WorkerEntity): "online" | "busy" | "offline" {
+  const age = Date.now() - Date.parse(w.last_heartbeat);
+  if (Number.isNaN(age) || age > WORKER_HEARTBEAT_TIMEOUT_MS) return "offline";
+  return w.active_migration_id ? "busy" : "online";
+}
+
+function getOnlineWorkersCount(userId?: string): number {
+  let count = 0;
+  for (const w of workers.values()) {
+    if (userId && w.user_id !== userId) continue;
+    if (getWorkerStatus(w) !== "offline") count++;
+  }
+  return count;
+}
+
+function workerToResponse(w: WorkerEntity) {
+  return {
+    id: w.id,
+    name: w.name,
+    hostname: w.hostname,
+    status: getWorkerStatus(w),
+    supported_versions: w.supported_versions,
+    psql_available: w.psql_available,
+    pg_dump_available: w.pg_dump_available,
+    pg_restore_available: w.pg_restore_available,
+    docker_available: w.docker_available,
+    odoo_versions_configured: Object.keys(w.odoo_bins).sort(),
+    active_migration_id: w.active_migration_id,
+    last_heartbeat: w.last_heartbeat,
+    created_at: w.created_at,
+  };
+}
+
+function requireWorkerAuth(req: WorkerAuthedRequest, res: Response, next: NextFunction): void {
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Bearer ")) {
+    res.status(401).json({ detail: "Worker token required" });
+    return;
+  }
+  const rawToken = header.slice(7).trim();
+  const incomingHash = Buffer.from(hashWorkerToken(rawToken), "hex");
+  for (const tok of workerTokens.values()) {
+    const storedHash = Buffer.from(tok.token_hash, "hex");
+    if (storedHash.length === incomingHash.length && crypto.timingSafeEqual(storedHash, incomingHash)) {
+      req.workerToken = tok;
+      next();
+      return;
+    }
+  }
+  res.status(401).json({ detail: "Invalid or revoked worker token" });
+}
 
 // --- Constants from backend/app/services ---
 const ENTERPRISE_MODULES = new Set([
@@ -893,6 +1086,7 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
     await sleep(300);
 
     if (migration.cancel_requested) {
+      refundMigrationCreditOnce(migration);
       emitLog(migration, "Migration cancelled by user.", { level: "warning", status: "cancelled", statusMessage: "Cancelled" });
       return;
     }
@@ -925,6 +1119,7 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
     emitLog(migration, "Database restored successfully", { level: "success", stage: "restoring" });
 
     if (migration.cancel_requested) {
+      refundMigrationCreditOnce(migration);
       emitLog(migration, "Migration cancelled by user.", { level: "warning", status: "cancelled", statusMessage: "Cancelled" });
       return;
     }
@@ -1007,6 +1202,7 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
       }
 
       if (migration.cancel_requested) {
+        refundMigrationCreditOnce(migration);
         emitLog(migration, "Migration cancelled by user.", { level: "warning", status: "cancelled", statusMessage: "Cancelled" });
         return;
       }
@@ -1023,6 +1219,7 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
       const sampleMods = installedModules.slice(0, 16);
       for (const modName of sampleMods) {
         if (migration.cancel_requested) {
+          refundMigrationCreditOnce(migration);
           emitLog(migration, "Migration cancelled by user.", { level: "warning", status: "cancelled", statusMessage: "Cancelled" });
           return;
         }
@@ -1185,11 +1382,6 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
     migration.completed_at = nowIso();
     migration.expires_at = addDaysIso(BACKUP_RETENTION_DAYS);
 
-    if (user) {
-      if (isTest) user.free_tests_used += 1;
-      else if (migration.migration_type === "production" && user.credits > 0) user.credits -= 1;
-    }
-
     emitLog(
       migration,
       `Migration completed successfully (v${normalizeMajor(migration.source_version)} -> v${normalizeMajor(migration.target_version)})`,
@@ -1202,8 +1394,9 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
       }
     );
   } catch (err) {
+    const refunded = refundMigrationCreditOnce(migration);
     const msg = err instanceof Error ? err.message : String(err);
-    emitLog(migration, `Migration failed: ${msg}`, {
+    emitLog(migration, refunded ? `Migration failed: ${msg} (1 production credit refunded)` : `Migration failed: ${msg}`, {
       level: "error",
       stage: "failed",
       status: "failed",
@@ -1215,7 +1408,16 @@ async function runMigrationPipeline(migrationId: string): Promise<void> {
 // --- Express App ---
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: "2mb" }));
+app.use(
+  express.json({
+    limit: "2mb",
+    verify: (req, _res, buf) => {
+      if ((req as Request).originalUrl?.startsWith("/api/billing/webhook")) {
+        (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      }
+    },
+  })
+);
 
 const uploadMiddleware = multer({
   storage: multer.memoryStorage(),
@@ -1293,10 +1495,13 @@ app.get("/api/matrix", (_req, res) => {
 });
 
 app.get("/api/matrix/runtime", (_req, res) => {
+  const onlineWorkers = getOnlineWorkersCount();
   res.json({
     psql_available: false,
     pg_restore_available: false,
     docker_available: false,
+    online_workers: onlineWorkers,
+    remote_worker_ready: onlineWorkers > 0,
     supported_hops: 10,
     range: "10.0 -> 20.0",
   });
@@ -1315,6 +1520,553 @@ app.get("/api/matrix/hops/:src/:dst", (req, res) => {
     return;
   }
   res.json(getHopScripts(src, dst));
+});
+
+// --- Worker Management Routes (User JWT) ---
+app.get("/api/workers", requireAuth, (req: AuthedRequest, res) => {
+  const userWorkers = Array.from(workers.values())
+    .filter((w) => w.user_id === req.currentUser!.id)
+    .sort((a, b) => b.last_heartbeat.localeCompare(a.last_heartbeat))
+    .map(workerToResponse);
+  const userTokens = Array.from(workerTokens.values())
+    .filter((t) => t.user_id === req.currentUser!.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      prefix: t.prefix,
+      created_at: t.created_at,
+    }));
+  res.json({
+    workers: userWorkers,
+    tokens: userTokens,
+    online_count: userWorkers.filter((w) => w.status !== "offline").length,
+  });
+});
+
+app.post("/api/workers/tokens", requireAuth, (req: AuthedRequest, res) => {
+  const name = String(req.body?.name || "Production Migration Server").trim().slice(0, 80) || "Migration Worker";
+  const rawToken = `ocu_wrk_${crypto.randomBytes(24).toString("hex")}`;
+  const entity: WorkerTokenEntity = {
+    id: crypto.randomUUID(),
+    user_id: req.currentUser!.id,
+    name,
+    token_hash: hashWorkerToken(rawToken),
+    prefix: rawToken.slice(0, 14),
+    created_at: nowIso(),
+  };
+  workerTokens.set(entity.id, entity);
+  res.json({
+    id: entity.id,
+    name: entity.name,
+    prefix: entity.prefix,
+    token: rawToken,
+    created_at: entity.created_at,
+  });
+});
+
+app.delete("/api/workers/tokens/:tokenId", requireAuth, (req: AuthedRequest, res) => {
+  const tok = workerTokens.get(req.params.tokenId);
+  if (!tok || tok.user_id !== req.currentUser!.id) {
+    res.status(404).json({ detail: "Worker token not found" });
+    return;
+  }
+  workerTokens.delete(tok.id);
+  res.json({ deleted: true, id: tok.id });
+});
+
+app.delete("/api/workers/:workerId", requireAuth, (req: AuthedRequest, res) => {
+  const w = workers.get(req.params.workerId);
+  if (!w || w.user_id !== req.currentUser!.id) {
+    res.status(404).json({ detail: "Worker not found" });
+    return;
+  }
+  workers.delete(w.id);
+  res.json({ deleted: true, id: w.id });
+});
+
+app.get("/api/workers/agent.py", requireAuth, (_req, res) => {
+  const agentPath = path.join(MIGRATION_ENGINE_DIR, "worker_agent.py");
+  if (!fs.existsSync(agentPath)) {
+    res.status(404).json({ detail: "worker_agent.py not found" });
+    return;
+  }
+  res.download(agentPath, "worker_agent.py");
+});
+
+app.get("/api/workers/docker-compose.worker.yml", requireAuth, (_req, res) => {
+  const composePath = path.resolve(__dirname, "docker-compose.worker.yml");
+  if (!fs.existsSync(composePath)) {
+    res.status(404).json({ detail: "docker-compose.worker.yml not found" });
+    return;
+  }
+  res.download(composePath, "docker-compose.worker.yml");
+});
+
+// --- Remote Worker Agent Protocol Routes (Worker Bearer Token) ---
+const workerResultUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, RESULTS_DIR),
+    filename: (_req, file, cb) => {
+      const safe = path.basename(file.originalname || "result.zip").replace(/[^a-zA-Z0-9._-]/g, "_");
+      cb(null, `wrk_${crypto.randomUUID()}_${safe}`);
+    },
+  }),
+  limits: { fileSize: 2 * 1024 * 1024 * 1024 }, // 2 GB per uploaded result archive
+});
+
+app.post("/api/worker/register", requireWorkerAuth, (req: WorkerAuthedRequest, res) => {
+  const tok = req.workerToken!;
+  const id = String(req.body?.worker_id || crypto.randomUUID());
+  const existing = workers.get(id);
+  if (existing && existing.user_id !== tok.user_id) {
+    res.status(403).json({ detail: "Worker ID belongs to another account" });
+    return;
+  }
+  const worker: WorkerEntity = {
+    id,
+    user_id: tok.user_id,
+    name: String(req.body?.name || tok.name || "Migration Worker").slice(0, 80),
+    hostname: String(req.body?.hostname || "unknown-host").slice(0, 120),
+    supported_versions: Array.isArray(req.body?.supported_versions)
+      ? req.body.supported_versions.map(String)
+      : ["10.0", "11.0", "12.0", "13.0", "14.0", "15.0", "16.0", "17.0", "18.0", "19.0", "20.0"],
+    psql_available: Boolean(req.body?.psql_available),
+    pg_dump_available: Boolean(req.body?.pg_dump_available),
+    pg_restore_available: Boolean(req.body?.pg_restore_available),
+    docker_available: Boolean(req.body?.docker_available),
+    odoo_bins: req.body?.odoo_bins && typeof req.body.odoo_bins === "object" ? req.body.odoo_bins : {},
+    active_migration_id: existing?.active_migration_id ?? null,
+    last_heartbeat: nowIso(),
+    created_at: existing?.created_at || nowIso(),
+  };
+  workers.set(worker.id, worker);
+  res.json({ worker: workerToResponse(worker) });
+});
+
+app.post("/api/worker/heartbeat", requireWorkerAuth, (req: WorkerAuthedRequest, res) => {
+  const tok = req.workerToken!;
+  const workerId = String(req.body?.worker_id || "");
+  const w = workers.get(workerId);
+  if (!w || w.user_id !== tok.user_id) {
+    res.status(404).json({ detail: "Worker not registered" });
+    return;
+  }
+  w.last_heartbeat = nowIso();
+  if (typeof req.body?.active_migration_id === "string" || req.body?.active_migration_id === null) {
+    w.active_migration_id = req.body.active_migration_id;
+  }
+  const active = w.active_migration_id ? migrations.get(w.active_migration_id) : undefined;
+  res.json({
+    ok: true,
+    cancel_requested: Boolean(active?.cancel_requested),
+  });
+});
+
+app.post("/api/worker/jobs/claim", requireWorkerAuth, (req: WorkerAuthedRequest, res) => {
+  const tok = req.workerToken!;
+  const workerId = String(req.body?.worker_id || "");
+  const w = workers.get(workerId);
+  if (!w || w.user_id !== tok.user_id) {
+    res.status(404).json({ detail: "Worker not registered" });
+    return;
+  }
+  w.last_heartbeat = nowIso();
+  if (w.active_migration_id) {
+    res.json({ job: null });
+    return;
+  }
+
+  const nextJob = Array.from(migrations.values())
+    .filter((m) => m.user_id === tok.user_id && m.runner_mode === "remote_worker" && m.status === "queued" && !m.cancel_requested)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+
+  if (!nextJob) {
+    res.json({ job: null });
+    return;
+  }
+
+  w.active_migration_id = nextJob.id;
+  nextJob.started_at = nowIso();
+  emitLog(nextJob, `Claimed by live worker "${w.name}" (${w.hostname})`, {
+    level: "info",
+    stage: "starting",
+    stageIndex: 1,
+    status: "preparing",
+    statusMessage: `Claimed by worker ${w.name}...`,
+  });
+
+  const upload = nextJob.upload_id ? uploads.get(nextJob.upload_id) : undefined;
+  res.json({
+    job: {
+      id: nextJob.id,
+      filename: nextJob.filename,
+      file_size: nextJob.file_size,
+      source_version: nextJob.source_version,
+      target_version: nextJob.target_version,
+      migration_type: nextJob.migration_type,
+      hop_chain: nextJob.hop_chain,
+      dump_format: upload?.dump_format || "unknown",
+      download_source_url: `/api/worker/jobs/${nextJob.id}/source`,
+      events_url: `/api/worker/jobs/${nextJob.id}/events`,
+      result_url: `/api/worker/jobs/${nextJob.id}/result`,
+      fail_url: `/api/worker/jobs/${nextJob.id}/fail`,
+    },
+  });
+});
+
+app.get("/api/worker/jobs/:migrationId/source", requireWorkerAuth, (req: WorkerAuthedRequest, res) => {
+  const m = migrations.get(req.params.migrationId);
+  if (!m || m.user_id !== req.workerToken!.user_id) {
+    res.status(404).json({ detail: "Migration job not found" });
+    return;
+  }
+  const upload = m.upload_id ? uploads.get(m.upload_id) : undefined;
+  if (!upload || !fs.existsSync(upload.stored_path)) {
+    res.status(404).json({ detail: "Source backup not available" });
+    return;
+  }
+  res.download(upload.stored_path, upload.filename);
+});
+
+app.post("/api/worker/jobs/:migrationId/events", requireWorkerAuth, (req: WorkerAuthedRequest, res) => {
+  const m = migrations.get(req.params.migrationId);
+  if (!m || m.user_id !== req.workerToken!.user_id) {
+    res.status(404).json({ detail: "Migration job not found" });
+    return;
+  }
+  const levelRaw = String(req.body?.level || "info");
+  const level: "info" | "warning" | "error" | "success" =
+    levelRaw === "warning" || levelRaw === "error" || levelRaw === "success" ? levelRaw : "info";
+  const message = String(req.body?.message || "").trim();
+  if (message) {
+    emitLog(m, message, {
+      level,
+      stage: req.body?.stage ? String(req.body.stage) : undefined,
+      stageIndex: typeof req.body?.stage_index === "number" ? req.body.stage_index : undefined,
+      status: req.body?.status ? String(req.body.status) : undefined,
+      statusMessage: req.body?.status_message ? String(req.body.status_message) : undefined,
+    });
+  }
+  res.json({ ok: true, cancel_requested: m.cancel_requested });
+});
+
+app.post(
+  "/api/worker/jobs/:migrationId/result",
+  requireWorkerAuth,
+  workerResultUpload.fields([
+    { name: "backup", maxCount: 1 },
+    { name: "kit", maxCount: 1 },
+  ]),
+  (req: WorkerAuthedRequest, res) => {
+    const m = migrations.get(req.params.migrationId);
+    if (!m || m.user_id !== req.workerToken!.user_id) {
+      res.status(404).json({ detail: "Migration job not found" });
+      return;
+    }
+
+    const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+    const backupFile = files?.backup?.[0];
+    if (!backupFile) {
+      res.status(400).json({ detail: "Missing migrated backup zip file ('backup' field)" });
+      return;
+    }
+
+    let dumpSqlIncluded = false;
+    let dumpSqlSize = 0;
+    let filestoreCount = 0;
+    let manifestIncluded = false;
+    try {
+      const checkZip = new AdmZip(backupFile.path);
+      for (const e of checkZip.getEntries()) {
+        if (e.isDirectory) continue;
+        if (e.entryName === "dump.sql") {
+          dumpSqlIncluded = true;
+          dumpSqlSize = e.header.size;
+        } else if (e.entryName === "manifest.json") {
+          manifestIncluded = true;
+        } else if (e.entryName.startsWith("filestore/")) {
+          filestoreCount++;
+        }
+      }
+    } catch {
+      res.status(400).json({ detail: "Uploaded backup is not a valid ZIP archive" });
+      return;
+    }
+
+    if (!dumpSqlIncluded) {
+      try { fs.unlinkSync(backupFile.path); } catch { /* ignore */ }
+      res.status(400).json({ detail: "Migrated backup ZIP must contain dump.sql at the archive root" });
+      return;
+    }
+
+    const dstMajor = normalizeMajor(m.target_version);
+    const finalResultPath = path.join(RESULTS_DIR, `${m.id}_odoo${dstMajor}.zip`);
+    fs.renameSync(backupFile.path, finalResultPath);
+    const resultSize = fs.statSync(finalResultPath).size;
+
+    const kitFile = files?.kit?.[0];
+    if (kitFile) {
+      const finalKitPath = path.join(RESULTS_DIR, `${m.id}_odoo${dstMajor}_migration_kit.zip`);
+      fs.renameSync(kitFile.path, finalKitPath);
+      m.kit_path = finalKitPath;
+      m.kit_size = fs.statSync(finalKitPath).size;
+    }
+
+    let workerSummary: Record<string, unknown> = {};
+    if (req.body?.summary) {
+      try {
+        workerSummary = JSON.parse(String(req.body.summary));
+      } catch {
+        // ignore invalid summary json
+      }
+    }
+
+    const duration = m.started_at ? Math.max(1, Math.round((Date.now() - Date.parse(m.started_at)) / 1000)) : 1;
+    m.result_path = finalResultPath;
+    m.result_size = resultSize;
+    m.duration_seconds = duration;
+    m.completed_at = nowIso();
+    m.expires_at = addDaysIso(BACKUP_RETENTION_DAYS);
+    m.summary = {
+      source_version: m.source_version,
+      target_version: m.target_version,
+      hop_count: m.hop_chain.length,
+      ...workerSummary,
+      dump_sql_included: true,
+      dump_sql_size: dumpSqlSize,
+      manifest_included: manifestIncluded,
+      odoo_restore_ready: true,
+      schema_upgraded: Boolean(workerSummary.schema_upgraded ?? true),
+      kit_available: Boolean(m.kit_path),
+      filestore_files_carried: filestoreCount,
+      neutralized: m.migration_type === "testing",
+      runner_mode: "remote_worker",
+    };
+
+    for (const w of workers.values()) {
+      if (w.active_migration_id === m.id) {
+        w.active_migration_id = null;
+        w.last_heartbeat = nowIso();
+      }
+    }
+
+    emitLog(
+      m,
+      `Live migration completed on worker — valid Odoo ${dstMajor} backup ready (root dump.sql ${(dumpSqlSize / (1024 * 1024)).toFixed(2)} MB, ${filestoreCount} filestore file(s))`,
+      {
+        level: "success",
+        stage: "finalizing",
+        stageIndex: 9,
+        status: "completed",
+        statusMessage: `Live migration completed (v${normalizeMajor(m.source_version)} -> v${dstMajor})`,
+      }
+    );
+
+    res.json({ ok: true, migration: migrationToResponse(m) });
+  }
+);
+
+app.post("/api/worker/jobs/:migrationId/fail", requireWorkerAuth, (req: WorkerAuthedRequest, res) => {
+  const m = migrations.get(req.params.migrationId);
+  if (!m || m.user_id !== req.workerToken!.user_id) {
+    res.status(404).json({ detail: "Migration job not found" });
+    return;
+  }
+  const errorMsg = String(req.body?.error || "Worker reported migration failure").slice(0, 500);
+  const refunded = refundMigrationCreditOnce(m);
+  for (const w of workers.values()) {
+    if (w.active_migration_id === m.id) {
+      w.active_migration_id = null;
+      w.last_heartbeat = nowIso();
+    }
+  }
+  emitLog(
+    m,
+    refunded
+      ? `Worker migration failed: ${errorMsg} (1 production credit refunded)`
+      : `Worker migration failed: ${errorMsg}`,
+    {
+      level: "error",
+      stage: "failed",
+      status: m.cancel_requested ? "cancelled" : "failed",
+      statusMessage: errorMsg.slice(0, 250),
+    }
+  );
+  res.json({ ok: true });
+});
+
+// Billing & Razorpay routes
+app.get("/api/billing/pricing", (req, res) => {
+  const pricing = getRequestPricing(req);
+  res.json({
+    ...pricing,
+    require_credits: REQUIRE_CREDITS,
+    razorpay_configured: isRazorpayConfigured(),
+    webhook_configured: Boolean(RAZORPAY_WEBHOOK_SECRET),
+    india_price_display: `₹${Math.round(PRICE_INR_PRODUCTION).toLocaleString("en-IN")}`,
+    international_price_display: `$${Math.round(PRICE_USD_PRODUCTION).toLocaleString("en-US")} USD`,
+  });
+});
+
+app.get("/api/billing/orders", requireAuth, (req: AuthedRequest, res) => {
+  const orders = Array.from(paymentOrders.values())
+    .filter((o) => o.user_id === req.currentUser!.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 50)
+    .map(paymentOrderToResponse);
+  res.json({ orders });
+});
+
+app.post("/api/billing/create-order", requireAuth, async (req: AuthedRequest, res) => {
+  if (!isRazorpayConfigured()) {
+    res.status(503).json({
+      detail:
+        "Razorpay checkout is not configured on this server yet. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server environment secrets.",
+    });
+    return;
+  }
+
+  // Strictly server-authoritative pricing: ignore any client-sent amount, currency, or country.
+  const pricing = getRequestPricing(req);
+  const receipt = `ocu_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+  const authHeader = Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`, "utf8").toString("base64");
+
+  try {
+    const rzpRes = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${authHeader}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: pricing.amount_minor,
+        currency: pricing.currency,
+        receipt,
+        notes: {
+          user_id: req.currentUser!.id,
+          country_code: pricing.country_code,
+          product: "production_migration_credit",
+        },
+      }),
+    });
+
+    if (!rzpRes.ok) {
+      const errText = await rzpRes.text().catch(() => "");
+      console.error("[Razorpay create-order error]", rzpRes.status, errText.slice(0, 300));
+      res.status(502).json({ detail: "Unable to create Razorpay payment order right now. Please try again." });
+      return;
+    }
+
+    const rzpOrder = (await rzpRes.json()) as { id?: string; amount?: number; currency?: string };
+    if (!rzpOrder.id) {
+      res.status(502).json({ detail: "Razorpay returned an invalid order response." });
+      return;
+    }
+
+    const order: PaymentOrderEntity = {
+      id: crypto.randomUUID(),
+      razorpay_order_id: rzpOrder.id,
+      razorpay_payment_id: null,
+      user_id: req.currentUser!.id,
+      country_code: pricing.country_code,
+      currency: pricing.currency,
+      amount: pricing.amount,
+      amount_minor: pricing.amount_minor,
+      credits_granted: 1,
+      status: "created",
+      receipt,
+      created_at: nowIso(),
+      paid_at: null,
+    };
+    paymentOrders.set(order.id, order);
+    paymentOrdersByRazorpayId.set(order.razorpay_order_id, order);
+
+    res.json({
+      key_id: RAZORPAY_KEY_ID,
+      order: paymentOrderToResponse(order),
+      pricing,
+    });
+  } catch (err) {
+    console.error("[Razorpay create-order exception]", err instanceof Error ? err.message : err);
+    res.status(502).json({ detail: "Could not reach Razorpay payment gateway. Please try again." });
+  }
+});
+
+app.post("/api/billing/verify", requireAuth, (req: AuthedRequest, res) => {
+  if (!isRazorpayConfigured()) {
+    res.status(503).json({ detail: "Razorpay is not configured on this server." });
+    return;
+  }
+
+  const orderId = String(req.body?.razorpay_order_id || "").trim();
+  const paymentId = String(req.body?.razorpay_payment_id || "").trim();
+  const signature = String(req.body?.razorpay_signature || "").trim();
+
+  if (!orderId || !paymentId || !signature) {
+    res.status(400).json({ detail: "Missing Razorpay payment verification fields." });
+    return;
+  }
+
+  const order = paymentOrdersByRazorpayId.get(orderId);
+  if (!order || order.user_id !== req.currentUser!.id) {
+    res.status(404).json({ detail: "Payment order not found." });
+    return;
+  }
+
+  if (order.status === "paid") {
+    res.json({
+      ok: true,
+      already_processed: true,
+      order: paymentOrderToResponse(order),
+      user: userToResponse(req.currentUser!),
+    });
+    return;
+  }
+
+  const valid = verifyRazorpayPaymentSignature(orderId, paymentId, signature, RAZORPAY_KEY_SECRET);
+  if (!valid) {
+    res.status(400).json({ detail: "Payment signature verification failed." });
+    return;
+  }
+
+  fulfillPaymentOrder(order, paymentId);
+  res.json({
+    ok: true,
+    already_processed: false,
+    order: paymentOrderToResponse(order),
+    user: userToResponse(req.currentUser!),
+  });
+});
+
+app.post("/api/billing/webhook", (req, res) => {
+  if (!RAZORPAY_WEBHOOK_SECRET) {
+    res.status(503).json({ detail: "Razorpay webhook secret is not configured." });
+    return;
+  }
+
+  const signature = String(req.headers["x-razorpay-signature"] || "").trim();
+  const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
+  if (!rawBody || !verifyRazorpayWebhookSignature(rawBody, signature, RAZORPAY_WEBHOOK_SECRET)) {
+    res.status(400).json({ detail: "Invalid webhook signature." });
+    return;
+  }
+
+  const event = String(req.body?.event || "");
+  if (event === "payment.captured" || event === "order.paid") {
+    const paymentEntity = req.body?.payload?.payment?.entity;
+    const orderEntity = req.body?.payload?.order?.entity;
+    const orderId = String(paymentEntity?.order_id || orderEntity?.id || "").trim();
+    const paymentId = String(paymentEntity?.id || "").trim();
+    if (orderId) {
+      const order = paymentOrdersByRazorpayId.get(orderId);
+      if (order && order.status === "created") {
+        fulfillPaymentOrder(order, paymentId);
+      }
+    }
+  }
+
+  res.json({ ok: true });
 });
 
 // Upload routes
@@ -1476,18 +2228,46 @@ app.post("/api/migrations", requireAuth, (req: AuthedRequest, res) => {
     return;
   }
 
-  if (REQUIRE_CREDITS && migrationType === "production" && req.currentUser!.credits < 1) {
-    res.status(402).json({ detail: "Production migration requires 1 credit" });
+  const gate = canStartMigration(
+    migrationType,
+    req.currentUser!.credits,
+    req.currentUser!.free_tests_used,
+    req.currentUser!.free_tests_limit,
+    REQUIRE_CREDITS
+  );
+  if (!gate.allowed) {
+    const pricing = getRequestPricing(req);
+    res.status(gate.status).json({
+      detail:
+        gate.status === 402
+          ? `Production migration requires 1 paid credit (${pricing.display_price}). Test / Neutralized migrations are free.`
+          : gate.reason,
+      pricing: gate.status === 402 ? pricing : undefined,
+      credits_required: gate.status === 402 ? 1 : 0,
+    });
     return;
   }
-  if (
-    REQUIRE_CREDITS &&
-    migrationType === "testing" &&
-    req.currentUser!.free_tests_used >= req.currentUser!.free_tests_limit
-  ) {
-    res.status(403).json({ detail: "Free test migration limit reached" });
-    return;
+
+  let creditDeducted = false;
+  let freeTestReserved = false;
+  if (migrationType === "production" && REQUIRE_CREDITS) {
+    req.currentUser!.credits -= 1;
+    creditDeducted = true;
+  } else if (migrationType === "testing" && REQUIRE_CREDITS) {
+    req.currentUser!.free_tests_used += 1;
+    freeTestReserved = true;
   }
+
+  const requestedMode = String(req.body?.runner_mode || "auto");
+  const onlineWorkers = getOnlineWorkersCount(req.currentUser!.id);
+  const effectiveMode =
+    requestedMode === "remote_worker"
+      ? "remote_worker"
+      : requestedMode === "analysis_pipeline"
+        ? "analysis_pipeline"
+        : onlineWorkers > 0
+          ? "remote_worker"
+          : "analysis_pipeline";
 
   const migration: MigrationEntity = {
     id: crypto.randomUUID(),
@@ -1499,11 +2279,16 @@ app.post("/api/migrations", requireAuth, (req: AuthedRequest, res) => {
     target_version: `${dstMajor}.0`,
     migration_type: migrationType,
     upload_type: upload.upload_type,
-    runner_mode: String(req.body?.runner_mode || "analysis_pipeline"),
+    runner_mode: effectiveMode,
     is_enterprise: upload.is_enterprise,
     status: "queued",
     current_stage: 0,
-    status_message: "Position #1",
+    status_message:
+      effectiveMode === "remote_worker"
+        ? onlineWorkers > 0
+          ? "Queued for live migration worker..."
+          : "Waiting for a connected migration worker server..."
+        : "Position #1",
     hop_chain: hopChain,
     summary: {},
     result_path: null,
@@ -1512,6 +2297,10 @@ app.post("/api/migrations", requireAuth, (req: AuthedRequest, res) => {
     kit_size: null,
     duration_seconds: null,
     cancel_requested: false,
+    credit_deducted: creditDeducted,
+    credit_refunded: false,
+    free_test_reserved: freeTestReserved,
+    free_test_refunded: false,
     created_at: nowIso(),
     started_at: null,
     completed_at: null,
@@ -1520,9 +2309,19 @@ app.post("/api/migrations", requireAuth, (req: AuthedRequest, res) => {
   migrations.set(migration.id, migration);
   migrationLogs.set(migration.id, []);
 
-  setImmediate(() => {
-    void runMigrationPipeline(migration.id);
-  });
+  if (effectiveMode === "remote_worker") {
+    emitLog(
+      migration,
+      onlineWorkers > 0
+        ? `Job queued for live execution on ${onlineWorkers} connected worker(s)`
+        : "Job queued — waiting for your migration worker server to connect and claim it",
+      { level: "info", stage: "queued", stageIndex: 0, status: "queued" }
+    );
+  } else {
+    setImmediate(() => {
+      void runMigrationPipeline(migration.id);
+    });
+  }
 
   res.json(migrationToResponse(migration));
 });
@@ -1603,7 +2402,18 @@ app.post("/api/migrations/:migrationId/cancel", requireAuth, (req: AuthedRequest
     return;
   }
   m.cancel_requested = true;
-  res.json({ id: m.id, cancel_requested: true });
+  let refunded = false;
+  if (m.status === "queued" && m.runner_mode === "remote_worker") {
+    refunded = refundMigrationCreditOnce(m);
+    emitLog(
+      m,
+      refunded
+        ? "Migration cancelled before worker pickup (1 production credit refunded)."
+        : "Migration cancelled before worker pickup.",
+      { level: "warning", status: "cancelled", statusMessage: "Cancelled" }
+    );
+  }
+  res.json({ id: m.id, cancel_requested: true, refunded });
 });
 
 app.delete("/api/migrations/:migrationId", requireAuth, (req: AuthedRequest, res) => {

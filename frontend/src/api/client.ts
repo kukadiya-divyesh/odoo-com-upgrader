@@ -55,6 +55,7 @@ export const api = {
     source_version?: string;
     target_version: string;
     migration_type: "testing" | "production";
+    runner_mode?: "auto" | "remote_worker" | "analysis_pipeline";
   }) =>
     request<MigrationRecord>("/api/migrations", {
       method: "POST",
@@ -66,6 +67,39 @@ export const api = {
   getMatrix: () => request<{ hops: HopManifest[] }>("/api/matrix"),
   getHopScripts: (src: number, dst: number) =>
     request<{ manifest: HopManifest; files: Record<string, string> }>(`/api/matrix/hops/${src}/${dst}`),
+
+  listWorkers: () =>
+    request<{
+      workers: import("../types").WorkerRecord[];
+      tokens: import("../types").WorkerTokenRecord[];
+      online_count: number;
+    }>("/api/workers"),
+  createWorkerToken: (name: string) =>
+    request<{ id: string; name: string; prefix: string; token: string; created_at: string }>("/api/workers/tokens", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  revokeWorkerToken: (id: string) => request<{ deleted: boolean }>(`/api/workers/tokens/${id}`, { method: "DELETE" }),
+  deleteWorker: (id: string) => request<{ deleted: boolean }>(`/api/workers/${id}`, { method: "DELETE" }),
+
+  getPricing: () => request<import("../types").BillingPricing>("/api/billing/pricing"),
+  listBillingOrders: () => request<{ orders: import("../types").BillingOrder[] }>("/api/billing/orders"),
+  createRazorpayOrder: () =>
+    request<{
+      key_id: string;
+      order: import("../types").BillingOrder;
+      pricing: import("../types").BillingPricing;
+    }>("/api/billing/create-order", { method: "POST" }),
+  verifyRazorpayPayment: (payload: import("../types").RazorpayCheckoutResponse) =>
+    request<{
+      ok: boolean;
+      already_processed: boolean;
+      order: import("../types").BillingOrder;
+      user: User;
+    }>("/api/billing/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   /** Chunked 5 MiB upload matching OCU's /api/upload/init -> /chunk -> /complete protocol */
   async uploadBackup(file: File, onProgress: (pct: number, label: string) => void): Promise<UploadRecord> {

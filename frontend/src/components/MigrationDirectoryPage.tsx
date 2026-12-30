@@ -6,6 +6,7 @@ import {
   SOURCE_VERSIONS,
   TARGET_HUB_VERSIONS,
 } from "../data/seoPages";
+import MigrationDeliverables from "./MigrationDeliverables";
 import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
@@ -164,6 +165,8 @@ export default function MigrationDirectoryPage({ onHome, onLogin, onSignup, onOp
                 ))}
               </div>
             </div>
+
+            <MigrationDeliverables compact />
 
             {/* Topic Guides */}
             <div>

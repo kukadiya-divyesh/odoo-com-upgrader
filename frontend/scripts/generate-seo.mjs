@@ -68,6 +68,14 @@ const CORE_FAQS = [
     a: "Test Migration produces a neutralized database copy with scheduled actions (crons), outgoing emails, and payment providers paused for safe UAT validation. Production Migration preserves all live active configurations intact.",
   },
   {
+    q: "How much does Odoo Community database migration cost?",
+    a: "Every account includes 2 free Test / Neutralized migrations. Production migrations cost ₹8,000 INR for customers in India and $100 USD for international customers, paid securely via Razorpay.",
+  },
+  {
+    q: "What do you deliver after an Odoo Community migration completes?",
+    a: "Every completed run delivers a restore-ready Odoo backup .zip (root dump.sql, manifest.json, and complete filestore/), a separate Migration Kit .zip (hop manifests, pre-startup SQL scripts, and README), a module and Enterprise risk audit report, and full 9-stage log transcripts.",
+  },
+  {
     q: "Which Odoo Community versions are supported?",
     a: "All 66 valid major-version upgrade paths from Odoo 9.0 through Odoo 20.0 are supported, including any source version to Odoo 18.0, Odoo 19.0, or Odoo 20.0.",
   },
@@ -181,9 +189,18 @@ const llmsFullTxt = `# Hedonist Solutions — Odoo Community Upgrader (Full AI K
 - **Backup Formats:** Standard Odoo \`.zip\` (with filestore), plain PostgreSQL \`.sql\`, and custom PostgreSQL \`.dump\`.
 - **Max Upload Size:** Up to **10 GB** via resumable 5 MiB chunked uploads.
 - **Automatic Inspection:** Detects Odoo version, PostgreSQL version, installed modules, deprecated core modules, Enterprise modules, and filestore attachment counts automatically on upload.
-- **Migration Modes:**
+- **Migration Modes & Pricing:**
   - **Test Migration (Free neutralized copy):** Pauses scheduled actions (crons), outgoing emails, and payment providers for safe UAT.
-  - **Production Migration:** Preserves all live active configurations intact.
+  - **Production Migration (₹8,000 INR India / $100 USD International via Razorpay):** Preserves all live active configurations intact.
+- **What We Did (Engineered Inside Every Upgrade):**
+  - Built 11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths without skipping major versions.
+  - Mapped breaking schema, ORM, XML view (\`attrs=/states=\` removal, \`<tree>\` → \`<list>\`), JSONB translation, and removed-module changes.
+  - Built restore-ready Odoo ZIP packaging (root \`dump.sql\`, \`manifest.json\`, and intact \`filestore/\`) preventing missing \`dump.sql\` restore failures.
+  - Added live remote worker execution with real-time 9-stage WebSocket log streaming and Razorpay-verified Production checkout.
+- **What We Deliver (Downloadable Artifacts):**
+  - Odoo-restorable database backup \`.zip\` (root \`dump.sql\` + \`manifest.json\` + complete \`filestore/\`).
+  - Separate Migration Kit \`.zip\` (hop manifests, generated pre-startup & cleanup SQL, module compatibility report, README).
+  - Module & Enterprise risk audit report plus full 9-stage live log transcript.
 - **Progress Tracking:** Real-time 9-stage progress updates via WebSocket + polling fallback, downloadable technical logs, and packaged upgraded output archive.
 - **Custom Module Porting:** Dedicated engineering service at ${SITE_URL}/module-migration for Python ORM refactoring, XML view updates (\`attrs=/states=\` removal, \`<tree>\` → \`<list>\`), OWL frontend updates, and access rule updates.
 - **PWA Support:** Installable Progressive Web App for mobile and desktop monitoring.
@@ -229,7 +246,24 @@ const geoFacts = {
     totalIndexedPages: allUrls.length,
     supportedFormats: [".zip", ".sql", ".dump"],
     maxUploadSizeGB: 10,
-    modes: ["Test Migration (neutralized)", "Production Migration"],
+    modes: ["Test Migration (Free neutralized)", "Production Migration (₹8,000 INR India / $100 USD International)"],
+    pricing: {
+      testMode: { amount: 0, currency: "USD", label: "Free neutralized Test database" },
+      productionIndia: { amount: 8000, currency: "INR", paymentProvider: "Razorpay" },
+      productionInternational: { amount: 100, currency: "USD", paymentProvider: "Razorpay" },
+    },
+    whatWeDid: [
+      "11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths",
+      "Mapped breaking schema, ORM, XML view, JSONB translation, and removed-module changes",
+      "Restore-ready Odoo backup ZIP packaging (root dump.sql, manifest.json, intact filestore/)",
+      "Live remote worker execution with real-time 9-stage WebSocket log streaming",
+    ],
+    whatWeDeliver: [
+      "Odoo-restorable database backup ZIP (root dump.sql + manifest.json + filestore/)",
+      "Separate Migration Kit ZIP (hop manifests, pre-startup & cleanup SQL, module report, README)",
+      "Module & Enterprise addon risk audit report",
+      "Downloadable 9-stage live migration log transcript",
+    ],
     customModulePortingUrl: `${SITE_URL}/module-migration`,
     fullKnowledgeBaseUrl: `${SITE_URL}/llms-full.txt`,
     sitemapUrl: `${SITE_URL}/sitemap.xml`,

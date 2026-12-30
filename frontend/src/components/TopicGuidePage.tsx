@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink } from "lucide-react";
 import { SEO_MIGRATION_PAGES, SEO_TOPIC_PAGES, type SeoTopicPage } from "../data/seoPages";
+import MigrationDeliverables from "./MigrationDeliverables";
 import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
@@ -130,6 +131,8 @@ export default function TopicGuidePage({ page, onHome, onLogin, onSignup, onOpen
                 )}
               </section>
             ))}
+
+            <MigrationDeliverables compact targetVersion={hubTarget ?? undefined} />
 
             {page.faqs.length > 0 && (
               <section className="card" style={{ marginBottom: 24 }}>

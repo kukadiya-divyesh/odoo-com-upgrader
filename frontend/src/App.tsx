@@ -9,22 +9,23 @@ import MigrationGuidePage from "./components/MigrationGuidePage";
 import ModuleMigrationPage from "./components/ModuleMigrationPage";
 import Navbar from "./components/Navbar";
 import TopicGuidePage from "./components/TopicGuidePage";
+import WorkersPanel from "./components/WorkersPanel";
 import { findSeoPageByPath, findTopicPageByPath } from "./data/seoPages";
 import type { User } from "./types";
 import { SITE_URL, applyDynamicSeo } from "./utils/seoHead";
 
-const DEFAULT_TITLE = "Odoo Community Migration (v9 to v20) | Hedonist Solutions";
+const DEFAULT_TITLE = "Odoo Community Database Migration (v9–v20) | Hedonist";
 const DEFAULT_DESC =
-  "Online Odoo Community migration tool. Upgrade Odoo 9–19 databases to Odoo 18, 19, or 20 with module audit, neutralized Test mode, live logs & filestore intact.";
+  "Online Odoo migration & community database migration (v9–v20). Free neutralized Test DB, ₹8,000/$100 Production upgrade, filestore & restore-ready ZIP.";
 const DEFAULT_KEYWORDS =
-  "Odoo Community migration tool, Odoo database migration, Odoo upgrade service, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo 10 to 19, Odoo 11 to 19, Odoo 15 to 20, Odoo 17 to 19, Odoo 18 to 20, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade";
+  "migration odoo, odoo migration, community database migration, Odoo Community database migration, Odoo Community migration tool, Odoo database upgrade service, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo 10 to 19, Odoo 11 to 19, Odoo 15 to 20, Odoo 17 to 19, Odoo 18 to 20, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
   const [pathname, setPathname] = useState(window.location.pathname);
   const [publicView, setPublicView] = useState<"landing" | "login" | "register">("landing");
-  const [tab, setTab] = useState<"dashboard" | "detail">("dashboard");
+  const [tab, setTab] = useState<"dashboard" | "detail" | "workers">("dashboard");
   const [activeMigrationId, setActiveMigrationId] = useState<string | null>(null);
 
   const navigatePath = (nextPath: string) => {
@@ -186,6 +187,19 @@ export default function App() {
             })),
           },
           {
+            "@type": "Service",
+            name: `Odoo ${guide.sourceMajor} to ${guide.targetMajor} Community Database Migration`,
+            serviceType: "Odoo Migration & Database Upgrade",
+            url: `${SITE_URL}${guide.path}`,
+            provider: { "@id": "https://hedonistsolutions.in/#organization" },
+            areaServed: "Worldwide",
+            offers: [
+              { "@type": "Offer", name: "Free Test / Neutralized DB", price: "0", priceCurrency: "USD" },
+              { "@type": "Offer", name: "Production Upgrade (India)", price: "8000", priceCurrency: "INR" },
+              { "@type": "Offer", name: "Production Upgrade (International)", price: "100", priceCurrency: "USD" },
+            ],
+          },
+          {
             "@type": "FAQPage",
             mainEntity: guide.faqs.map((f) => ({
               "@type": "Question",
@@ -308,6 +322,10 @@ export default function App() {
           setTab("dashboard");
           setActiveMigrationId(null);
         }}
+        onOpenWorkers={() => {
+          setTab("workers");
+          setActiveMigrationId(null);
+        }}
         onLogout={() => {
           setToken(null);
           setUser(null);
@@ -319,13 +337,17 @@ export default function App() {
       <main className="main-content">
         {tab === "dashboard" && (
           <Dashboard
+            user={user}
             onOpenMigration={(id) => {
               setActiveMigrationId(id);
               setTab("detail");
             }}
+            onOpenWorkers={() => setTab("workers")}
             onRefreshUser={() => void refreshUser()}
           />
         )}
+
+        {tab === "workers" && <WorkersPanel />}
 
         {tab === "detail" && activeMigrationId && (
           <MigrationDetail

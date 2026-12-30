@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { POPULAR_MIGRATION_PATHS, SEO_MIGRATION_PAGES } from "../data/seoPages";
+import MigrationDeliverables from "./MigrationDeliverables";
 import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
@@ -97,6 +98,14 @@ const FAQS = [
     a: "Yes. Hedonist Odoo Upgrader gives Odoo Community Edition users the same simple upload, inspect, upgrade, and download experience without complex OpenUpgrade CLI setup.",
   },
   {
+    q: "How much does Odoo Community database migration cost?",
+    a: "Every account gets 2 free Test / Neutralized migrations to safely validate the upgrade. Production migrations cost ₹8,000 INR for customers in India and $100 USD for international customers, paid securely via Razorpay.",
+  },
+  {
+    q: "What do you deliver after a migration completes?",
+    a: "You receive an Odoo-restorable backup .zip (root dump.sql, manifest.json, and complete filestore/), a separate Migration Kit .zip (hop manifests, pre-startup SQL scripts, and README), a module & Enterprise risk audit report, and full 9-stage log transcripts.",
+  },
+  {
     q: "Which Odoo versions are supported?",
     a: "All major Odoo Community Edition versions from Odoo 9.0 through Odoo 20.0 are supported — 66 direct version-to-version upgrade paths including any source to 18, 19, or 20.",
   },
@@ -136,29 +145,30 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
         {/* Hero */}
         <section className="landing-hero">
           <div className="landing-inner">
-            <span className="label-mono">Odoo Community Edition · v9 → v20</span>
+            <span className="label-mono">Odoo Migration · Community Database Migration · v9 → v20</span>
             <h1 className="landing-title">
-              Upgrade your Odoo Community database{" "}
-              <span className="landing-accent">in minutes.</span>
+              Odoo Community database migration{" "}
+              <span className="landing-accent">made effortless.</span>
             </h1>
             <p className="landing-lead">
-              A fast, easy-to-use migration portal built by Hedonist Solutions. Upload your backup, detect modules
-              automatically, run sequential upgrades from Odoo 9 to 20 (including 10→20, 11→20, 10→19, or any version
-              to 18/19/20), and download your ready upgrade package — no complex setup required.
+              The online Odoo migration platform built by Hedonist Solutions for Community Edition databases. Upload
+              your backup, audit modules automatically, run sequential upgrades from Odoo 9 to 20 (including 10→20,
+              11→20, and any version to 18/19/20), and download a restore-ready ZIP with root dump.sql and filestore
+              intact.
             </p>
             <div className="landing-cta-row">
               <button className="btn btn-primary btn-lg" onClick={onSignup}>
-                Start Immediate Upgrade <ArrowRight size={17} />
+                Start Free Test Migration <ArrowRight size={17} />
               </button>
               <button className="btn btn-lg" onClick={() => onOpenPath?.("/migrations")}>
                 Browse All 66 Paths
               </button>
             </div>
             <div className="landing-chips">
+              <span className="badge badge-success">2 Free Test Runs (Neutralized)</span>
               <span className="badge badge-primary">Odoo 9.0 → 20.0</span>
+              <span className="badge badge-muted">₹8,000 India / $100 USD Global (Prod)</span>
               <span className="badge badge-muted">Up to 10 GB Backups</span>
-              <span className="badge badge-muted">Test &amp; Production Modes</span>
-              <span className="badge badge-muted">Installable PWA</span>
             </div>
           </div>
         </section>
@@ -200,6 +210,48 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
                   <p>{desc}</p>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* What We Did & What We Deliver */}
+        <MigrationDeliverables onSignup={onSignup} onOpenPath={onOpenPath} />
+
+        {/* Transparent Pricing */}
+        <section className="landing-section landing-section-alt">
+          <div className="landing-inner" style={{ maxWidth: 920 }}>
+            <span className="label-mono">Simple Country-Wise Pricing</span>
+            <h2 className="landing-h2">Free neutralized test runs, flat pricing for production</h2>
+            <div className="seo-compare-grid" style={{ marginBottom: 0 }}>
+              <div className="card landing-card">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <h3 style={{ margin: 0, fontSize: 18 }}>Test / Neutralized Migration</h3>
+                  <span className="badge badge-success">2 Free Runs</span>
+                </div>
+                <div style={{ fontSize: 28, fontWeight: 700, margin: "12px 0 8px", fontFamily: "var(--display)" }}>
+                  $0 <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>for 2 test runs</span>
+                </div>
+                <p style={{ margin: 0 }}>
+                  Validate your upgraded Odoo database safely with scheduled crons, outgoing mail servers, and payment
+                  providers paused. Includes restore-ready ZIP, module audit, and Migration Kit.
+                </p>
+              </div>
+              <div className="card landing-card seo-compare-target">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <h3 style={{ margin: 0, fontSize: 18 }}>Production Migration</h3>
+                  <span className="badge badge-blue">Razorpay</span>
+                </div>
+                <div style={{ fontSize: 28, fontWeight: 700, margin: "12px 0 8px", fontFamily: "var(--display)" }}>
+                  ₹8,000{" "}
+                  <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-muted)" }}>
+                    India · or $100 USD International
+                  </span>
+                </div>
+                <p style={{ margin: 0 }}>
+                  Full live database upgrade preserving active configurations, crons, mail servers, and filestore.
+                  Automatically billed in INR (India) or USD (international) via Razorpay checkout.
+                </p>
+              </div>
             </div>
           </div>
         </section>

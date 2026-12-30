@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, Code2, ExternalLink, Mail, ShieldCheck, Wrench } from "lucide-react";
+import MigrationDeliverables from "./MigrationDeliverables";
 import PublicFooter from "./PublicFooter";
 import PublicHeader from "./PublicHeader";
 
@@ -91,6 +92,10 @@ export default function ModuleMigrationPage({ onHome, onLogin, onSignup, onOpenP
                       </li>
                     ))}
                   </ul>
+                </div>
+
+                <div style={{ marginTop: 22 }}>
+                  <MigrationDeliverables compact />
                 </div>
 
                 <div className="card landing-cta-banner" style={{ marginTop: 22 }}>

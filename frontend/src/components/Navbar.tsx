@@ -1,4 +1,4 @@
-import { Download, LayoutDashboard, LogOut, User as UserIcon } from "lucide-react";
+import { Download, LayoutDashboard, LogOut, Server, User as UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { User } from "../types";
 
@@ -9,12 +9,13 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface Props {
   user: User;
-  activeTab: "dashboard" | "detail";
+  activeTab: "dashboard" | "detail" | "workers";
   onNavigate: () => void;
+  onOpenWorkers: () => void;
   onLogout: () => void;
 }
 
-export default function Navbar({ user, activeTab, onNavigate, onLogout }: Props) {
+export default function Navbar({ user, activeTab, onNavigate, onOpenWorkers, onLogout }: Props) {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -50,6 +51,10 @@ export default function Navbar({ user, activeTab, onNavigate, onLogout }: Props)
         <button className={`nav-btn ${activeTab === "dashboard" || activeTab === "detail" ? "active" : ""}`} onClick={onNavigate}>
           <LayoutDashboard size={15} />
           <span className="nav-label">Dashboard</span>
+        </button>
+        <button className={`nav-btn ${activeTab === "workers" ? "active" : ""}`} onClick={onOpenWorkers}>
+          <Server size={15} />
+          <span className="nav-label">Workers</span>
         </button>
         <span className="nav-btn nav-user" style={{ cursor: "default", color: "var(--text)" }}>
           <UserIcon size={15} color="var(--text-muted)" />
