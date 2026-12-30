@@ -14,7 +14,7 @@ const SCOPE = [
   {
     icon: Code2,
     title: "Python ORM & API Refactoring",
-    desc: "We upgrade deprecated Odoo decorators, removed fields, model renames, and breaking API changes across Odoo 10 to 20.",
+    desc: "We upgrade deprecated Odoo decorators, Python 2→3 syntax, removed fields, model renames, and breaking API changes across Odoo 9 to 20.",
   },
   {
     icon: Wrench,
@@ -56,7 +56,7 @@ export default function ModuleMigrationPage({ onHome, onLogin, onSignup, onOpenP
 
             <div className="module-layout">
               <div>
-                <span className="label-mono">Custom & Third-Party Addons · v10 → v20</span>
+                <span className="label-mono">Custom & Third-Party Addons · v9 → v20</span>
                 <h1 className="landing-title" style={{ textAlign: "left", margin: "6px 0 14px", maxWidth: "100%" }}>
                   Migration of <span className="landing-accent">Odoo Modules</span>
                 </h1>

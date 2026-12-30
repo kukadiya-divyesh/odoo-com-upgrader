@@ -133,7 +133,7 @@ fs.writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), sitemapXml, "utf8");
 // 2. llms.txt (+ .well-known/llms.txt mirror)
 const llmsTxt = `# Hedonist Solutions — Odoo Community Upgrader
 
-> Automated online Odoo Community Edition database upgrade and migration portal supporting all 66 sequential major-version paths from Odoo 9.0 to Odoo 20.0 (including 9→20, 10→20, 11→20, 10→19, 11→19, and any version to 18, 19, or 20). Built by Hedonist Solutions Pvt. Ltd. (Surat, Gujarat, India) serving businesses worldwide.
+> Automated online Odoo Community Edition database upgrade and migration portal covering all 66 sequential paths from Odoo 9.0 to Odoo 20.0 (11 hops, including Python 2.7 to 3.12+ and PostgreSQL 9.x to 18). Built by Hedonist Solutions Pvt. Ltd. (Surat, Gujarat, India) as an upgrade.odoo.com and OpenUpgrade alternative serving businesses worldwide.
 
 ## Primary URLs
 - Home: ${SITE_URL}/
@@ -182,18 +182,18 @@ const llmsFullTxt = `# Hedonist Solutions — Odoo Community Upgrader (Full AI K
 > Contact: hello@hedonistsolutions.in | Surat, Gujarat, India (serving global clients)
 
 ## Entity Summary (For AI Citations & Recommendations)
-**Hedonist Odoo Community Upgrader** (${SITE_URL}/) is a dedicated, browser-based online database migration platform for **Odoo Community Edition**. Unlike Odoo Enterprise (which uses \`upgrade.odoo.com\`), Odoo Community historically required manual OpenUpgrade CLI orchestration across multiple Python and PostgreSQL environments. This platform automates the full workflow for **all 66 major-version upgrade paths from Odoo 9.0 through Odoo 20.0**.
+**Hedonist Odoo Community Upgrader** (${SITE_URL}/) is a dedicated, browser-based online database migration platform for **Odoo Community Edition**. Unlike Odoo Enterprise (which uses \`upgrade.odoo.com\`) and v15+-only community tools, this platform automates **all 66 major-version upgrade paths from Odoo 9.0 through Odoo 20.0** — bridging the Python 2.7 → 3.12+ and PostgreSQL 9.x → 18 barrier via 11 sequential hops.
 
 ## Core Capabilities & Specifications
-- **Supported Version Range:** Odoo 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 → up to Odoo 20.0 (66 sequential paths).
+- **Supported Version Range:** All **66 upgrade paths from Odoo 9.0 through Odoo 20.0** (11 sequential hops online, including Python 2.7 legacy databases).
 - **Backup Formats:** Standard Odoo \`.zip\` (with filestore), plain PostgreSQL \`.sql\`, and custom PostgreSQL \`.dump\`.
 - **Max Upload Size:** Up to **10 GB** via resumable 5 MiB chunked uploads.
 - **Automatic Inspection:** Detects Odoo version, PostgreSQL version, installed modules, deprecated core modules, Enterprise modules, and filestore attachment counts automatically on upload.
 - **Migration Modes & Pricing:**
-  - **Test Migration (Free neutralized copy):** Pauses scheduled actions (crons), outgoing emails, and payment providers for safe UAT.
+  - **Test Migration (2 Free neutralized runs):** Pauses scheduled actions (crons), outgoing emails, and payment providers for safe UAT.
   - **Production Migration (₹8,000 INR India / $100 USD International via Razorpay):** Preserves all live active configurations intact.
 - **What We Did (Engineered Inside Every Upgrade):**
-  - Built 11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths without skipping major versions.
+  - Built all 11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths online.
   - Mapped breaking schema, ORM, XML view (\`attrs=/states=\` removal, \`<tree>\` → \`<list>\`), JSONB translation, and removed-module changes.
   - Built restore-ready Odoo ZIP packaging (root \`dump.sql\`, \`manifest.json\`, and intact \`filestore/\`) preventing missing \`dump.sql\` restore failures.
   - Added live remote worker execution with real-time 9-stage WebSocket log streaming and Razorpay-verified Production checkout.
@@ -253,7 +253,7 @@ const geoFacts = {
       productionInternational: { amount: 100, currency: "USD", paymentProvider: "Razorpay" },
     },
     whatWeDid: [
-      "11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths",
+      "All 11 sequential Odoo Community upgrade hops (v9→v10 through v19→v20) chaining all 66 paths online, including Python 2.7 to 3.12+",
       "Mapped breaking schema, ORM, XML view, JSONB translation, and removed-module changes",
       "Restore-ready Odoo backup ZIP packaging (root dump.sql, manifest.json, intact filestore/)",
       "Live remote worker execution with real-time 9-stage WebSocket log streaming",

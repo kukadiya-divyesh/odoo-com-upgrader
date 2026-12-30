@@ -65,16 +65,34 @@ export default function MigrationGuidePage({ page, onHome, onLogin, onSignup, on
               </span>
             </nav>
 
-            <button className="btn btn-sm" onClick={() => onOpenPath("/migrations")} style={{ marginBottom: 20 }}>
-              <ArrowLeft size={14} /> All Migration Paths
-            </button>
+            <div style={{ marginBottom: 16 }}>
+              <button className="btn btn-sm" onClick={() => onOpenPath("/migrations")}>
+                <ArrowLeft size={14} /> All Migration Paths
+              </button>
+            </div>
 
-            <span className="label-mono">
+            <span className="label-mono" style={{ display: "block", marginBottom: 8 }}>
               Odoo {page.source} → {page.target} · {page.hops.length}{" "}
               {page.hops.length === 1 ? "Step" : "Sequential Steps"}
             </span>
             <h1 className="landing-title seo-h1-left">{page.headline}</h1>
             <p className="landing-lead seo-lead-left">{page.summary}</p>
+
+            <figure
+              style={{
+                margin: "0 0 24px",
+                background: "#ffffff",
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                overflow: "hidden",
+              }}
+            >
+              <img
+                src="/images/odoo-10-to-20-old-to-new.jpg"
+                alt={`Old-to-new Odoo ${page.sourceMajor} to ${page.targetMajor} Community database migration diagram showing legacy backup upgraded to modern workspace`}
+                style={{ display: "block", width: "100%", height: "auto" }}
+              />
+            </figure>
 
             {/* Runtime comparison */}
             <div className="seo-compare-grid">

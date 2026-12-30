@@ -65,11 +65,15 @@ export default function TopicGuidePage({ page, onHome, onLogin, onSignup, onOpen
               <span aria-current="page">{page.headline}</span>
             </nav>
 
-            <button className="btn btn-sm" onClick={() => onOpenPath("/migrations")} style={{ marginBottom: 20 }}>
-              <ArrowLeft size={14} /> All Migration Paths
-            </button>
+            <div style={{ marginBottom: 16 }}>
+              <button className="btn btn-sm" onClick={() => onOpenPath("/migrations")}>
+                <ArrowLeft size={14} /> All Migration Paths
+              </button>
+            </div>
 
-            <span className="label-mono">{page.eyebrow}</span>
+            <span className="label-mono" style={{ display: "block", marginBottom: 8 }}>
+              {page.eyebrow}
+            </span>
             <h1 className="landing-title seo-h1-left">{page.headline}</h1>
             <p className="landing-lead seo-lead-left">{page.summary}</p>
 

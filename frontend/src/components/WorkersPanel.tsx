@@ -58,7 +58,7 @@ export default function WorkersPanel() {
           <span className="label-mono">Live Migration Infrastructure</span>
           <h1 className="page-title">Migration Worker Servers</h1>
           <p className="page-subtitle">
-            Connect your PostgreSQL + Odoo/OpenUpgrade server to run real sequential migrations (v10 → v20) with live logs and Odoo-restorable backups.
+            Connect your PostgreSQL + Odoo/OpenUpgrade server to run real sequential migrations (v9 → v20) with live logs and Odoo-restorable backups.
           </p>
         </div>
         <button className="btn btn-sm" onClick={() => void load()}>

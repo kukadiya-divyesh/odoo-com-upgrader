@@ -46,8 +46,8 @@ export default function PublicFooter({ onOpenPath }: Props) {
           <div>
             <div className="seo-footer-heading">Hedonist Odoo Upgrader</div>
             <p className="seo-footer-copy">
-              Automated online Odoo Community Edition database migration platform supporting sequential upgrades from
-              Odoo 9.0 through Odoo 20.0.
+              Automated online Odoo Community Edition database migration platform for all 66 paths from Odoo 9.0 to
+              20.0 — an OpenUpgrade &amp; upgrade.odoo.com alternative with live logs and restore-ready ZIPs.
             </p>
             <p className="seo-footer-copy" style={{ marginTop: 10 }}>
               Surat, Gujarat, India ·{" "}

@@ -14,11 +14,11 @@ import { findSeoPageByPath, findTopicPageByPath } from "./data/seoPages";
 import type { User } from "./types";
 import { SITE_URL, applyDynamicSeo } from "./utils/seoHead";
 
-const DEFAULT_TITLE = "Odoo Community Database Migration (v9–v20) | Hedonist";
+const DEFAULT_TITLE = "Odoo 9 to 20 Community Database Migration | Hedonist";
 const DEFAULT_DESC =
-  "Online Odoo migration & community database migration (v9–v20). Free neutralized Test DB, ₹8,000/$100 Production upgrade, filestore & restore-ready ZIP.";
+  "Migrate Odoo 9 to 20 Community databases online (Python 2.7 to 3.12+, 66 paths). 2 free Test DBs, ₹8,000/$100 Prod, restore-ready ZIP with filestore.";
 const DEFAULT_KEYWORDS =
-  "migration odoo, odoo migration, community database migration, Odoo Community database migration, Odoo Community migration tool, Odoo database upgrade service, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo 10 to 19, Odoo 11 to 19, Odoo 15 to 20, Odoo 17 to 19, Odoo 18 to 20, Odoo 18 to 19, Odoo 19 to 20, OpenUpgrade alternative, Odoo CE upgrade";
+  "Odoo migration, Odoo 9 to 20 migration, Odoo Community database migration, OpenUpgrade alternative, upgrade.odoo.com alternative for Community, Odoo 10 to 20, Odoo 11 to 20, Odoo 15 to 20, Odoo Python 2 to 3 migration, Odoo database migration with filestore, Odoo 17 to 19, Odoo 18 to 20, Odoo 19 to 20, Odoo CE upgrade, neutralized Odoo test database, Hedonist Solutions";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -57,11 +57,11 @@ export default function App() {
 
     if (clean === "/migrations") {
       applyDynamicSeo({
-        title: "All Odoo Migration Paths (v9 to v20) | Hedonist Solutions",
+        title: "All 66 Odoo 9 to 20 Migration Paths | Hedonist",
         description:
-          "Browse all 66 Odoo Community Edition upgrade paths from v9 to v20, including 9→20, 10→20, 11→20, 10→19, and any version to Odoo 18, 19, or 20 with hop guides.",
+          "Complete Odoo Community upgrade directory across all 66 paths (v9 to v20), including Python 2.7 to 3.12+ hop chains, PostgreSQL versions, and FAQs.",
         keywords:
-          "Odoo migration paths, Odoo version upgrade matrix, Odoo 9 to 20, Odoo 10 to 20, Odoo 11 to 20, Odoo Community upgrade directory",
+          "Odoo 9 to 20 migration paths, Odoo version upgrade matrix, Odoo 10 to 20, Odoo 11 to 20, Odoo 15 to 20, OpenUpgrade alternative, Odoo Community upgrade directory",
         canonicalPath: "/migrations",
         jsonLd: [
           {
@@ -73,9 +73,9 @@ export default function App() {
           },
           {
             "@type": "CollectionPage",
-            name: "Odoo Community Migration Directory (v9 to v20)",
+            name: "Odoo Community Migration Directory (All 66 Paths, v9 to v20)",
             url: `${SITE_URL}/migrations`,
-            description: "Complete matrix of 66 sequential Odoo Community Edition database upgrade paths.",
+            description: "Complete matrix of all 66 sequential Odoo Community Edition database upgrade paths from Odoo 9.0 to 20.0.",
           },
         ],
       });
@@ -86,9 +86,9 @@ export default function App() {
       applyDynamicSeo({
         title: "Odoo Module Migration (v9 to v20) | Hedonist Solutions",
         description:
-          "Port custom and third-party Odoo modules cleanly from Odoo 9 to 20. Python ORM refactoring, XML view updates, access rules, and staging UAT validation.",
+          "Port custom and third-party Odoo modules cleanly from Odoo 9 to 20. Python 2 to 3 ORM refactoring, XML view updates, OWL migrations, access rules, and UAT.",
         keywords:
-          "Odoo module migration, port custom Odoo addons, upgrade Odoo custom modules, Odoo XML view migration, Odoo OWL upgrade",
+          "Odoo module migration, port custom Odoo addons, upgrade Odoo custom modules, Odoo 9 to 20 custom modules, Odoo XML view migration, Odoo OWL upgrade",
         canonicalPath: "/module-migration",
         ogType: "article",
         jsonLd: [

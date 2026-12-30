@@ -9,8 +9,8 @@ interface Props {
 
 const WHAT_WE_DID = [
   {
-    title: "Built 11 Sequential Upgrade Hops (v9 → v20)",
-    desc: "Automated hop manifests, pre-startup SQL scripts, and conversion hooks chaining all 66 Odoo Community Edition paths without skipping major versions.",
+    title: "Built All 11 Sequential Upgrade Hops (v9 → v20)",
+    desc: "Automated hop manifests, pre-startup SQL scripts, and conversion hooks chaining all 66 upgrade paths from Odoo 9.0 to 20.0 online — including Python 2.7 → 3.12+ and PostgreSQL 9.x → 18.",
   },
   {
     title: "Mapped Breaking Schema, ORM & View Changes",
@@ -98,10 +98,28 @@ export default function MigrationDeliverables({ targetVersion, compact = false, 
           <span className="label-mono">Transparency &amp; Deliverables</span>
           <h2 className="landing-h2">What we did &amp; what we deliver in every Odoo migration</h2>
           <p className="landing-sub">
-            Everything engineered under the hood for reliable Odoo Community database migrations — and every artifact you
-            download when your upgrade completes.
+            Everything engineered under the hood for reliable Odoo 9 to 20 Community database migrations — and every
+            artifact you download when your upgrade completes.
           </p>
         </div>
+
+        <figure
+          style={{
+            margin: "0 auto 28px",
+            maxWidth: 540,
+            background: "#ffffff",
+            border: "1px solid var(--border)",
+            borderRadius: 14,
+            overflow: "hidden",
+            boxShadow: "0 12px 32px rgba(13, 17, 23, 0.06)",
+          }}
+        >
+          <img
+            src="/images/odoo-migration-deliverables-kit.jpg"
+            alt="Deliverables preview showing the Odoo-restorable database backup archive with intact filestore alongside the engineering Migration Kit blueprint and audit checklist"
+            style={{ display: "block", width: "100%", height: "auto" }}
+          />
+        </figure>
 
         <div className="seo-compare-grid" style={{ alignItems: "stretch" }}>
           <div className="card landing-card" style={{ display: "flex", flexDirection: "column" }}>

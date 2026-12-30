@@ -103,7 +103,7 @@ export default function Dashboard({ user, onOpenMigration, onOpenWorkers, onRefr
 
   return (
     <div className="container">
-      <span className="label-mono">Odoo Community Edition · v10 → v20</span>
+      <span className="label-mono">Odoo Community Edition · v9 → v20</span>
       <h1 className="page-title">Database Migrations</h1>
       <p className="page-subtitle">Upload your Odoo backup to upgrade seamlessly across any major version.</p>
 

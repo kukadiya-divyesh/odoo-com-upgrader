@@ -78,36 +78,36 @@ const FEATURES = [
 
 const FAQS = [
   {
-    q: "Can I migrate Odoo Community directly from version 9, 10, 11, or 15 to 20?",
-    a: "Odoo cannot skip major versions directly. Our platform automatically chains sequential upgrades step-by-step (for example, 15.0 → 16.0 → 17.0 → 18.0 → 19.0 → 20.0) into one seamless workflow.",
+    q: "Is there an upgrade.odoo.com alternative for Odoo Community Edition?",
+    a: "Yes. Hedonist Odoo Community Upgrader is built specifically for Odoo Community Edition — unlike upgrade.odoo.com (which is Enterprise-only) and v15+-only tools. Upload a backup from Odoo 9.0 through 19.0, run sequential hops up to Odoo 20.0, track 9 stages live, and download a restore-ready ZIP with filestore.",
   },
   {
-    q: "Which Odoo backup formats are supported?",
-    a: "You can upload standard Odoo .zip backups (with filestore), plain .sql dumps, or custom PostgreSQL .dump archives up to 10 GB.",
+    q: "Can I migrate Odoo 9 or 10 (Python 2.7) directly to Odoo 20 (Python 3.12+)?",
+    a: "Yes. Odoo cannot skip major versions safely because Python 2.7→3.12+, PostgreSQL 9.x→18, accounting (account.invoice→account.move), and XML views change per release. Our platform automatically chains all required sequential hops (for example, 9.0 → 10.0 → … → 20.0) into one online workflow.",
+  },
+  {
+    q: "Which Odoo backup formats and sizes are supported?",
+    a: "Upload standard Odoo .zip backups (with filestore), plain PostgreSQL .sql dumps, or custom .dump archives up to 10 GB via resumable uploads.",
   },
   {
     q: "What happens to custom and third-party modules during an upgrade?",
-    a: "Core database tables are upgraded sequentially, while custom/third-party modules are inspected and safely disabled in the UI without deleting underlying table data. You only need to port custom module code once to your final target version.",
+    a: "Core database tables are upgraded sequentially across every hop, while custom and third-party modules without target-version code are safely disabled in the UI without deleting underlying table data. You only need to port custom module code once to your final target version.",
   },
   {
     q: "What is the difference between Test and Production Migration?",
-    a: "Test Migration creates a neutralized copy with scheduled actions, emails, and payment providers paused so you can safely validate the upgrade. Production Migration preserves all active configurations intact.",
-  },
-  {
-    q: "Is there an upgrade.odoo.com alternative for Odoo Community?",
-    a: "Yes. Hedonist Odoo Upgrader gives Odoo Community Edition users the same simple upload, inspect, upgrade, and download experience without complex OpenUpgrade CLI setup.",
+    a: "Test Migration creates a neutralized copy with scheduled actions (crons), outgoing emails, and payment providers paused so you can safely validate reports before cutover. Production Migration preserves all active configurations intact.",
   },
   {
     q: "How much does Odoo Community database migration cost?",
-    a: "Every account gets 2 free Test / Neutralized migrations to safely validate the upgrade. Production migrations cost ₹8,000 INR for customers in India and $100 USD for international customers, paid securely via Razorpay.",
+    a: "Every account includes 2 free Test / Neutralized migrations. Production migrations cost ₹8,000 INR for customers in India and $100 USD for international customers, paid securely via Razorpay.",
   },
   {
     q: "What do you deliver after a migration completes?",
-    a: "You receive an Odoo-restorable backup .zip (root dump.sql, manifest.json, and complete filestore/), a separate Migration Kit .zip (hop manifests, pre-startup SQL scripts, and README), a module & Enterprise risk audit report, and full 9-stage log transcripts.",
+    a: "You receive an Odoo-restorable backup .zip (root dump.sql, manifest.json, and complete filestore/), a separate Migration Kit .zip (hop manifests, pre-startup SQL scripts, and README), a module & Enterprise risk audit report, and full 9-stage live log transcripts.",
   },
   {
-    q: "Which Odoo versions are supported?",
-    a: "All major Odoo Community Edition versions from Odoo 9.0 through Odoo 20.0 are supported — 66 direct version-to-version upgrade paths including any source to 18, 19, or 20.",
+    q: "How is this different from manual OCA OpenUpgrade CLI scripts?",
+    a: "Manual OpenUpgrade requires juggling multiple Python 2.7/3.x and PostgreSQL environments locally. Hedonist automates all 66 upgrade paths (Odoo 9.0 to 20.0), inspects modules upfront, streams live progress logs, and packages clean restore-ready ZIP backups in one portal.",
   },
 ];
 
@@ -145,16 +145,16 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
         {/* Hero */}
         <section className="landing-hero">
           <div className="landing-inner">
-            <span className="label-mono">Odoo Migration · Community Database Migration · v9 → v20</span>
+            <span className="label-mono">Odoo Migration · OpenUpgrade Alternative · v9 → v20</span>
             <h1 className="landing-title">
-              Odoo Community database migration{" "}
+              Odoo 9 to 20 database migration{" "}
               <span className="landing-accent">made effortless.</span>
             </h1>
             <p className="landing-lead">
-              The online Odoo migration platform built by Hedonist Solutions for Community Edition databases. Upload
-              your backup, audit modules automatically, run sequential upgrades from Odoo 9 to 20 (including 10→20,
-              11→20, and any version to 18/19/20), and download a restore-ready ZIP with root dump.sql and filestore
-              intact.
+              The online <strong>upgrade.odoo.com alternative</strong> built for Odoo Community Edition. Upload any
+              backup from Odoo 9 to 19 (including Python 2.7 → 3.12+ legacy databases), audit modules automatically,
+              chain every sequential hop up to Odoo 20, and download a restore-ready ZIP with root dump.sql and
+              filestore intact.
             </p>
             <div className="landing-cta-row">
               <button className="btn btn-primary btn-lg" onClick={onSignup}>
@@ -166,10 +166,47 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
             </div>
             <div className="landing-chips">
               <span className="badge badge-success">2 Free Test Runs (Neutralized)</span>
-              <span className="badge badge-primary">Odoo 9.0 → 20.0</span>
+              <span className="badge badge-primary">All 66 Paths · Odoo 9.0 → 20.0</span>
+              <span className="badge badge-muted">Python 2.7 → 3.12+ Ready</span>
               <span className="badge badge-muted">₹8,000 India / $100 USD Global (Prod)</span>
-              <span className="badge badge-muted">Up to 10 GB Backups</span>
             </div>
+
+            <figure
+              style={{
+                margin: "36px auto 0",
+                maxWidth: 960,
+                background: "var(--surface, #ffffff)",
+                border: "1px solid var(--border)",
+                borderRadius: 16,
+                overflow: "hidden",
+                boxShadow: "0 18px 48px rgba(13, 17, 23, 0.08)",
+              }}
+            >
+              <img
+                src="/images/odoo-10-to-20-old-to-new.jpg"
+                alt="Visual journey of migrating an old Odoo 9 or 10 Community database into a modern Odoo 20 workspace with intact filestore and analytics"
+                style={{ display: "block", width: "100%", height: "auto" }}
+              />
+              <figcaption
+                style={{
+                  padding: "12px 18px",
+                  fontSize: 13,
+                  color: "var(--text-muted)",
+                  borderTop: "1px solid var(--border)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
+                }}
+              >
+                <span>
+                  <strong style={{ color: "var(--text)" }}>Legacy Odoo 9–19 Archive</strong> → Automated sequential hops
+                </span>
+                <span>
+                  <strong style={{ color: "var(--primary)" }}>Modern Odoo 20 Ready</strong> (root dump.sql + filestore)
+                </span>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -177,7 +214,22 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
         <section className="landing-section">
           <div className="landing-inner">
             <span className="label-mono">01 / Simple 3-Step Workflow</span>
-            <h2 className="landing-h2">From old Odoo backup to ready upgrade in 3 steps</h2>
+            <h2 className="landing-h2">How legacy Odoo 9–19 transforms into modern Odoo 20</h2>
+            <figure
+              style={{
+                margin: "0 0 28px",
+                background: "#f8fafc",
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                overflow: "hidden",
+              }}
+            >
+              <img
+                src="/images/odoo-10-to-20-migration-pipeline.jpg"
+                alt="Three-stage Odoo 9 to 20 migration pipeline showing legacy backup archive vault, sequential upgrade arches carrying filestore attachments, and verified modern server"
+                style={{ display: "block", width: "100%", height: "auto" }}
+              />
+            </figure>
             <div className="landing-grid-3">
               {STEPS.map(({ num, icon: Icon, title, desc }) => (
                 <div key={num} className="card landing-card">
@@ -262,8 +314,9 @@ export default function LandingPage({ onLogin, onSignup, onOpenPath }: Props) {
             <span className="label-mono">03 / Full Version Coverage</span>
             <h2 className="landing-h2">Every major Odoo Community hop, supported sequentially</h2>
             <p className="landing-sub">
-              Jump across one version or chain multiple versions automatically (for example, Odoo 15 → 20 runs all 5
-              hops in order).
+              Full online support across <strong>all 66 upgrade paths from Odoo 9.0 through Odoo 20.0</strong> (for
+              example, 9 → 20 runs all 11 sequential hops in order — including Python 2.7 → 3.12+ and PostgreSQL 9.x →
+              18).
             </p>
             <div className="version-pill-grid">
               {VERSIONS.map((v) => {

@@ -58,18 +58,22 @@ export default function MigrationDirectoryPage({ onHome, onLogin, onSignup, onOp
               <span aria-current="page">All Migration Paths</span>
             </nav>
 
-            <button className="btn btn-sm" onClick={onHome} style={{ marginBottom: 20 }}>
-              <ArrowLeft size={14} /> Back to Home
-            </button>
+            <div style={{ marginBottom: 16 }}>
+              <button className="btn btn-sm" onClick={onHome}>
+                <ArrowLeft size={14} /> Back to Home
+              </button>
+            </div>
 
-            <span className="label-mono">Complete Odoo Community Matrix · 66 Version Pairs</span>
+            <span className="label-mono" style={{ display: "block", marginBottom: 8 }}>
+              Odoo 9 → 20 Complete Matrix · All 66 Upgrade Paths
+            </span>
             <h1 className="landing-title seo-h1-left">
               Odoo Community Migration Directory (v9 to v20)
             </h1>
             <p className="landing-lead seo-lead-left">
-              Browse every supported Odoo Community Edition upgrade path from Odoo 9.0 through Odoo 20.0. Pick your
-              source and target versions to review sequential hop chains, breaking changes, Python &amp; PostgreSQL
-              requirements, and FAQs.
+              Browse every online Odoo Community Edition upgrade path from <strong>Odoo 9.0 to Odoo 20.0</strong> —
+              including Python 2.7 → 3.12+ legacy upgrades. Pick your source and target versions to review sequential
+              hop chains, breaking schema changes, PostgreSQL requirements, and FAQs.
             </p>
 
             {/* Target Hubs */}

@@ -307,7 +307,7 @@ function buildVersionPage(src: number, dst: number): SeoMigrationPage {
       a:
         hopCount === 1
           ? `Yes. Odoo ${src}.0 to ${dst}.0 is a single-hop upgrade. Upload your backup and our pipeline handles schema conversion, module checks, and filestore carry-over automatically.`
-          : `You cannot skip intermediate Odoo versions safely because database schemas, ORM models, and XML views evolve per release. Our platform automatically chains all ${hopCount} sequential steps (${hops.join(" → ")}) into one workflow.`,
+          : `You cannot skip intermediate Odoo versions safely because database schemas, ORM models, and XML views evolve per release. Our platform automatically chains all ${hopCount} sequential steps (${Array.from({ length: hopCount + 1 }, (_, i) => `${src + i}.0`).join(" → ")}) into one workflow.`,
     },
     {
       q: `What happens to my custom modules during an Odoo ${src} to ${dst} upgrade?`,
