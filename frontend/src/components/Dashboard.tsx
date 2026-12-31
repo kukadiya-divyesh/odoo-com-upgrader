@@ -224,8 +224,8 @@ export default function Dashboard({ user, onOpenMigration, onOpenWorkers, onRefr
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
                 {m.result_available && (
-                  <button className="btn btn-sm" onClick={(e) => void handleDownload(e, m)}>
-                    <Download size={14} /> Download
+                  <button className="btn btn-sm btn-primary" onClick={(e) => void handleDownload(e, m)}>
+                    <Download size={14} /> Download DB ({formatBytes(m.result_size ?? m.file_size)})
                   </button>
                 )}
                 <button className="btn btn-sm btn-danger" onClick={(e) => void handleDelete(e, m.id)} title="Delete">

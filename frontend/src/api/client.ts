@@ -44,7 +44,9 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   me: () => request<User>("/api/auth/me"),
+  health: () => request<import("../types").HealthInfo>("/api/health"),
   wsToken: () => request<{ token: string; expires_in: number }>("/api/auth/ws-token", { method: "POST" }),
+  downloadToken: () => request<{ token: string; expires_in: number }>("/api/auth/download-token", { method: "POST" }),
 
   listMigrations: (limit = 20, offset = 0) =>
     request<{ migrations: MigrationRecord[]; total: number }>(`/api/migrations?limit=${limit}&offset=${offset}`),
@@ -55,7 +57,7 @@ export const api = {
     source_version?: string;
     target_version: string;
     migration_type: "testing" | "production";
-    runner_mode?: "auto" | "remote_worker" | "analysis_pipeline";
+    runner_mode?: "auto" | "docker" | "remote_worker" | "analysis_pipeline";
   }) =>
     request<MigrationRecord>("/api/migrations", {
       method: "POST",
@@ -136,15 +138,15 @@ export const api = {
   },
 
   async downloadWithAuth(url: string, filename: string): Promise<void> {
-    const token = getToken();
-    const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
-    const blob = await res.blob();
+    // Use short-lived download token for native browser streaming (safe for 5 GB+ archives)
+    const { token } = await api.downloadToken();
+    const sep = url.includes("?") ? "&" : "?";
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
+    link.href = `${url}${sep}token=${encodeURIComponent(token)}`;
     link.download = filename;
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(link.href);
+    link.remove();
   },
 };
 

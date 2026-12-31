@@ -90,6 +90,7 @@ class MigrationResponse(BaseModel):
     summary: dict[str, Any]
     result_available: bool
     result_size: Optional[int]
+    kit_available: bool = False
     duration_seconds: Optional[int]
     created_at: datetime
     started_at: Optional[datetime]

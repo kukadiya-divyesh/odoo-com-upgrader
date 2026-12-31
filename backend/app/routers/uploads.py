@@ -96,8 +96,12 @@ async def upload_chunk(
     chunk_dir.mkdir(parents=True, exist_ok=True)
     chunk_path = chunk_dir / f"chunk_{chunk_index:06d}"
 
-    data = await file.read()
-    chunk_path.write_bytes(data)
+    with open(chunk_path, "wb") as out_f:
+        while True:
+            buf = await file.read(1024 * 1024)
+            if not buf:
+                break
+            out_f.write(buf)
 
     received = len(list(chunk_dir.glob("chunk_*")))
     session.received_chunks = received
@@ -131,7 +135,8 @@ def complete_upload(
     final_path = settings.UPLOADS_DIR / f"{upload_id}_{session.filename}"
     with open(final_path, "wb") as out_f:
         for cp in chunk_paths:
-            out_f.write(cp.read_bytes())
+            with open(cp, "rb") as in_f:
+                shutil.copyfileobj(in_f, out_f, length=1024 * 1024)
 
     shutil.rmtree(chunk_dir, ignore_errors=True)
     session.status = "completed"

@@ -1,7 +1,7 @@
-import { AlertTriangle, CreditCard, Play, Server, ShieldCheck, X } from "lucide-react";
+import { AlertTriangle, CreditCard, Play, Server, ShieldCheck, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, formatBytes } from "../api/client";
-import type { BillingPricing, MigrationRecord, UploadRecord, User } from "../types";
+import type { BillingPricing, HealthInfo, MigrationRecord, UploadRecord, User } from "../types";
 import { openRazorpayCheckout } from "../utils/razorpay";
 
 interface Props {
@@ -29,10 +29,11 @@ export default function PostUploadConfig({
 
   const [sourceVersion, setSourceVersion] = useState(`${srcNum}.0`);
   const [targetVersion, setTargetVersion] = useState(
-    validTargets.includes("20.0") ? "20.0" : validTargets[validTargets.length - 1]
+    validTargets.includes("19.0") ? "19.0" : validTargets[validTargets.length - 1]
   );
   const [migrationType, setMigrationType] = useState<"testing" | "production">("testing");
-  const [runnerMode, setRunnerMode] = useState<"remote_worker" | "analysis_pipeline">("analysis_pipeline");
+  const [runnerMode, setRunnerMode] = useState<"docker" | "remote_worker" | "analysis_pipeline">("docker");
+  const [health, setHealth] = useState<HealthInfo | null>(null);
   const [onlineWorkers, setOnlineWorkers] = useState<number>(0);
   const [pricing, setPricing] = useState<BillingPricing | null>(initialPricing ?? null);
   const [starting, setStarting] = useState(false);
@@ -42,10 +43,21 @@ export default function PostUploadConfig({
 
   useEffect(() => {
     void api
+      .health()
+      .then((h) => {
+        setHealth(h);
+        if (h.docker_runner_ready) {
+          setRunnerMode("docker");
+        } else {
+          setRunnerMode("analysis_pipeline");
+        }
+      })
+      .catch(() => setRunnerMode("analysis_pipeline"));
+
+    void api
       .listWorkers()
       .then((res) => {
         setOnlineWorkers(res.online_count);
-        if (res.online_count > 0) setRunnerMode("remote_worker");
       })
       .catch(() => undefined);
 
@@ -57,18 +69,25 @@ export default function PostUploadConfig({
     }
   }, [initialPricing]);
 
+  const liveMaxTarget = health?.live_max_target_version ?? 19;
+  const fastThresholdBytes = (health?.fast_pg_threshold_gb ?? 5) * 1024 * 1024 * 1024;
+  const isFastPg = upload.file_size <= fastThresholdBytes;
+  const dockerReady = Boolean(health?.docker_runner_ready);
+
   const handleSourceChange = (val: string) => {
     setSourceVersion(val);
     const s = parseInt(val, 10);
-    const nextTargets = Array.from({ length: 20 - s }, (_, i) => `${s + i + 1}.0`);
+    const maxV = runnerMode === "docker" ? liveMaxTarget : 20;
+    const nextTargets = Array.from({ length: Math.max(0, maxV - s) }, (_, i) => `${s + i + 1}.0`);
     if (!nextTargets.includes(targetVersion)) {
-      setTargetVersion(nextTargets[nextTargets.length - 1] || "20.0");
+      setTargetVersion(nextTargets[nextTargets.length - 1] || `${maxV}.0`);
     }
   };
 
   const currentSrcNum = parseInt(sourceVersion, 10);
   const dynamicTargets = Array.from({ length: 20 - currentSrcNum }, (_, i) => `${currentSrcNum + i + 1}.0`);
   const stepsCount = Math.max(1, parseInt(targetVersion, 10) - currentSrcNum);
+  const targetBlockedInDocker = runnerMode === "docker" && parseInt(targetVersion, 10) > liveMaxTarget;
 
   const requireCredit = migrationType === "production" && (pricing?.require_credits ?? true);
   const testLimitReached = migrationType === "testing" && user.free_tests_remaining < 1;
@@ -157,19 +176,26 @@ export default function PostUploadConfig({
         <div className="form-group" style={{ margin: 0 }}>
           <label className="form-label">Target Version</label>
           <select className="select" value={targetVersion} onChange={(e) => setTargetVersion(e.target.value)}>
-            {dynamicTargets.map((v) => (
-              <option key={v} value={v}>
-                Odoo {v}
-              </option>
-            ))}
+            {dynamicTargets.map((v) => {
+              const vNum = parseInt(v, 10);
+              const blocked = runnerMode === "docker" && vNum > liveMaxTarget;
+              return (
+                <option key={v} value={v} disabled={blocked}>
+                  Odoo {v}{blocked ? " (Blocked upstream — OpenUpgrade PRs open)" : ""}
+                </option>
+              );
+            })}
           </select>
         </div>
       </div>
 
-      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-        Upgrade path:{" "}
-        <span className="badge badge-primary" style={{ marginLeft: 4 }}>
+      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <span>Upgrade path:</span>
+        <span className="badge badge-primary">
           Odoo {sourceVersion} → {targetVersion} ({stepsCount} {stepsCount === 1 ? "step" : "steps"})
+        </span>
+        <span className={`badge ${isFastPg ? "badge-success" : "badge-warning"}`}>
+          <Zap size={12} /> {isFastPg ? `Fast PG Tuning (≤ ${health?.fast_pg_threshold_gb ?? 5} GB)` : `Normal PG Mode (> ${health?.fast_pg_threshold_gb ?? 5} GB)`}
         </span>
       </div>
 
@@ -220,19 +246,24 @@ export default function PostUploadConfig({
         <div className="option-grid" style={{ margin: 0 }}>
           <button
             type="button"
-            className={`option-card ${runnerMode === "remote_worker" ? "selected" : ""}`}
-            onClick={() => setRunnerMode("remote_worker")}
+            className={`option-card ${runnerMode === "docker" ? "selected" : ""}`}
+            onClick={() => {
+              setRunnerMode("docker");
+              if (parseInt(targetVersion, 10) > liveMaxTarget) {
+                setTargetVersion(`${liveMaxTarget}.0`);
+              }
+            }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               <strong style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Server size={14} /> Live Server Migration
+                <Server size={14} /> Real Server Upgrade (OpenUpgrade)
               </strong>
-              <span className={`badge ${onlineWorkers > 0 ? "badge-success" : "badge-warning"}`}>
-                {onlineWorkers > 0 ? `${onlineWorkers} online` : "No worker"}
+              <span className={`badge ${dockerReady ? "badge-success" : "badge-warning"}`}>
+                {dockerReady ? "Ready (v10–v19)" : "Unavailable"}
               </span>
             </div>
             <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 6 }}>
-              Runs real PostgreSQL + Odoo/OpenUpgrade sequential hops on your connected worker server and returns a migrated DB.
+              Runs real Docker OpenUpgrade hops on our PostgreSQL server, streams live logs, stores the final upgraded backup ZIP in storage, and enables direct download.
             </div>
           </button>
 
@@ -251,16 +282,16 @@ export default function PostUploadConfig({
           </button>
         </div>
 
-        {runnerMode === "remote_worker" && onlineWorkers === 0 && (
+        {onlineWorkers > 0 && (
           <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 8 }}>
-            No live worker is online yet — the job will queue until your server connects.{" "}
+            {onlineWorkers} external worker(s) online.{" "}
             {onOpenWorkers && (
               <button
                 type="button"
                 onClick={onOpenWorkers}
                 style={{ background: "none", border: "none", color: "var(--primary)", fontWeight: 600, cursor: "pointer", padding: 0 }}
               >
-                Open Workers setup →
+                Manage workers →
               </button>
             )}
           </div>
@@ -323,12 +354,17 @@ export default function PostUploadConfig({
           </button>
         </div>
       ) : (
-        <button className="btn btn-primary" onClick={handleStart} disabled={starting} style={{ padding: "12px 22px" }}>
+        <button
+          className="btn btn-primary"
+          onClick={handleStart}
+          disabled={starting || targetBlockedInDocker || (runnerMode === "docker" && !dockerReady)}
+          style={{ padding: "12px 22px" }}
+        >
           <Play size={16} />
           {starting
             ? "Starting migration..."
-            : runnerMode === "remote_worker"
-              ? `Queue Live ${migrationType === "testing" ? "Test (Free)" : "Production"} Migration`
+            : runnerMode === "docker"
+              ? `Start Real ${migrationType === "testing" ? "Test (Free)" : "Production"} Upgrade to Odoo ${targetVersion}`
               : `Start ${migrationType === "testing" ? "Test (Free)" : "Production"} Kit Build`}
         </button>
       )}

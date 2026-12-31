@@ -136,6 +136,17 @@ export interface BillingOrder {
   paid_at: string | null;
 }
 
+export interface HealthInfo {
+  status: string;
+  service: string;
+  supported_versions: string;
+  runner_mode: "docker" | "analysis_pipeline";
+  docker_runner_ready: boolean;
+  live_max_target_version: number;
+  fast_pg_threshold_gb: number;
+  backup_retention_days: number;
+}
+
 export interface RazorpayCheckoutResponse {
   razorpay_order_id: string;
   razorpay_payment_id: string;

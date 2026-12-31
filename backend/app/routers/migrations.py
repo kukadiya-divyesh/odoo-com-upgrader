@@ -6,14 +6,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy.orm import Session
 
-from app.auth import decode_token, get_current_user
+from app.auth import decode_token, get_current_user, get_download_user
 from app.config import settings
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models import Migration, MigrationLog, Upload, User
 from app.schemas import CreateMigrationRequest, MigrationLogsResponse, MigrationResponse
+from app.services.docker_runner import is_docker_runner_available
 from app.services.pipeline import run_migration_pipeline
 from app.services.version_matrix import build_hop_chain, normalize_major
-from app.services.ws_manager import ws_manager
 
 router = APIRouter(tags=["migrations"])
 
@@ -81,6 +81,26 @@ async def create_migration(
     if settings.REQUIRE_CREDITS and payload.migration_type == "testing" and current_user.free_tests_used >= current_user.free_tests_limit:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Free test migration limit reached")
 
+    runner_mode = (payload.runner_mode or "").strip()
+    if not runner_mode or runner_mode == "auto":
+        runner_mode = "docker" if is_docker_runner_available() else "analysis_pipeline"
+
+    if runner_mode == "docker":
+        if not is_docker_runner_available():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Docker OpenUpgrade runner is not enabled on this server.",
+            )
+        if int(dst_major) > settings.LIVE_MAX_TARGET_VERSION:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Live Odoo {dst_major}.0 upgrade is currently blocked upstream "
+                    f"(OCA/OpenUpgrade {dst_major}.0 core PRs are unmerged). "
+                    f"Select Odoo {settings.LIVE_MAX_TARGET_VERSION}.0 for a real database upgrade."
+                ),
+            )
+
     migration = Migration(
         user_id=current_user.id,
         upload_id=upload.id,
@@ -90,18 +110,23 @@ async def create_migration(
         target_version=f"{dst_major}.0",
         migration_type=payload.migration_type,
         upload_type=upload.upload_type,
-        runner_mode=payload.runner_mode or "analysis_pipeline",
+        runner_mode=runner_mode,
         is_enterprise=upload.is_enterprise,
         status="queued",
         current_stage=0,
-        status_message="Position #1",
+        status_message=(
+            "Queued for live OpenUpgrade worker..."
+            if runner_mode == "docker"
+            else "Position #1"
+        ),
         hop_chain_json=json.dumps(hop_chain),
     )
     db.add(migration)
     db.commit()
     db.refresh(migration)
 
-    asyncio.create_task(run_migration_pipeline(migration.id))
+    if runner_mode == "analysis_pipeline":
+        asyncio.create_task(run_migration_pipeline(migration.id))
     return _migration_to_dict(migration)
 
 
@@ -177,7 +202,7 @@ def get_migration_logs(
 @router.get("/api/migrations/{migration_id}/logs/download")
 def download_migration_logs(
     migration_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_download_user),
     db: Session = Depends(get_db),
 ):
     m = (
@@ -187,6 +212,13 @@ def download_migration_logs(
     )
     if not m:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Migration not found")
+    full_log = settings.LOGS_DIR / f"{migration_id}_full.log"
+    if full_log.exists():
+        return FileResponse(
+            path=str(full_log),
+            filename=f"migration_{migration_id}_logs.txt",
+            media_type="text/plain; charset=utf-8",
+        )
     logs = (
         db.query(MigrationLog)
         .filter(MigrationLog.migration_id == migration_id)
@@ -203,7 +235,7 @@ def download_migration_logs(
 @router.get("/api/migrations/{migration_id}/download")
 def download_migration_result(
     migration_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_download_user),
     db: Session = Depends(get_db),
 ):
     m = (
@@ -220,7 +252,7 @@ def download_migration_result(
 @router.get("/api/migrations/{migration_id}/kit")
 def download_migration_kit(
     migration_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_download_user),
     db: Session = Depends(get_db),
 ):
     m = (
@@ -273,6 +305,9 @@ def delete_migration(
     kit_path = settings.RESULTS_DIR / f"{m.id}_odoo{normalize_major(m.target_version)}_migration_kit.zip"
     if kit_path.exists():
         kit_path.unlink(missing_ok=True)
+    full_log = settings.LOGS_DIR / f"{m.id}_full.log"
+    if full_log.exists():
+        full_log.unlink(missing_ok=True)
     db.delete(m)
     db.commit()
     return {"deleted": True, "id": migration_id}
@@ -280,15 +315,83 @@ def delete_migration(
 
 @router.websocket("/ws/migrations/{migration_id}")
 async def migration_websocket(websocket: WebSocket, migration_id: str, token: str = Query(...)):
+    """Streams real log lines directly from PostgreSQL so all uvicorn workers stay in sync."""
     try:
-        decode_token(token, expected_type="ws")
+        payload = decode_token(token, expected_type="ws")
+        user_id = payload.get("sub")
     except Exception:
         await websocket.close(code=4401)
         return
 
-    await ws_manager.connect(migration_id, websocket)
+    db = SessionLocal()
+    try:
+        m = db.query(Migration).filter(Migration.id == migration_id, Migration.user_id == user_id).first()
+        if not m:
+            await websocket.close(code=4404)
+            return
+    finally:
+        db.close()
+
+    await ws_accept_and_stream(websocket, migration_id)
+
+
+async def ws_accept_and_stream(websocket: WebSocket, migration_id: str) -> None:
+    await websocket.accept()
+    last_id = 0
     try:
         while True:
-            await websocket.receive_text()
+            db = SessionLocal()
+            try:
+                m = db.query(Migration).filter(Migration.id == migration_id).first()
+                if not m:
+                    break
+                new_logs = (
+                    db.query(MigrationLog)
+                    .filter(MigrationLog.migration_id == migration_id, MigrationLog.id > last_id)
+                    .order_by(MigrationLog.id.asc())
+                    .limit(100)
+                    .all()
+                )
+                status_val = m.status
+                stage_idx = m.current_stage
+                status_msg = m.status_message
+            finally:
+                db.close()
+
+            for entry in new_logs:
+                last_id = entry.id
+                await websocket.send_json(
+                    {
+                        "type": entry.log_type,
+                        "id": entry.id,
+                        "level": entry.level,
+                        "message": entry.message,
+                        "stage": entry.stage or status_val,
+                        "stage_index": stage_idx,
+                        "status": status_val,
+                        "status_message": status_msg,
+                        "timestamp": entry.timestamp.isoformat(),
+                    }
+                )
+
+            if status_val in ("completed", "failed", "cancelled") and len(new_logs) == 0:
+                await websocket.send_json(
+                    {
+                        "type": "stage",
+                        "id": last_id,
+                        "level": "success" if status_val == "completed" else "error",
+                        "message": status_msg,
+                        "stage": status_val,
+                        "stage_index": stage_idx,
+                        "status": status_val,
+                        "status_message": status_msg,
+                        "timestamp": "",
+                    }
+                )
+                break
+
+            await asyncio.sleep(0.5 if not new_logs else 0.1)
     except WebSocketDisconnect:
-        await ws_manager.disconnect(migration_id, websocket)
+        return
+    except Exception:
+        return

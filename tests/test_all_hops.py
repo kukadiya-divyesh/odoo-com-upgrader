@@ -18,8 +18,20 @@ sys.path.insert(0, str(BACKEND_DIR))
 from app.database import Base, SessionLocal, engine
 from app.models import Migration, Upload, User
 from app.services.backup_inspector import inspect_backup_file
+from app.services.docker_runner import get_pg_tuning_profile, pg_tier_for
 from app.services.pipeline import run_migration_pipeline
 from app.services.version_matrix import build_hop_chain, get_full_matrix, get_hop_scripts
+
+
+def test_pg_tuning_and_tiers():
+    fast = get_pg_tuning_profile(5 * 1024 * 1024 * 1024)  # exact 5 GiB
+    normal = get_pg_tuning_profile(5 * 1024 * 1024 * 1024 + 1)  # > 5 GiB
+    assert fast["name"] == "fast_<=5gb" and fast["synchronous_commit"] == "off" and fast["restore_jobs"] == 2
+    assert normal["name"] == "normal_>5gb" and normal["synchronous_commit"] == "on" and normal["restore_jobs"] == 1
+    assert pg_tier_for(10)[0] == "pg10" and pg_tier_for(13)[0] == "pg10"
+    assert pg_tier_for(14)[0] == "pg14" and pg_tier_for(18)[0] == "pg14"
+    assert pg_tier_for(19)[0] == "pg16"
+    print("[PASS] PostgreSQL tuning profiles (<= 5 GiB fast vs > 5 GiB normal) and PG tiers verified")
 
 
 def test_all_hop_manifests_and_scripts():
@@ -109,6 +121,7 @@ def main():
     Base.metadata.create_all(bind=engine)
     test_all_hop_manifests_and_scripts()
     test_hop_chains()
+    test_pg_tuning_and_tiers()
 
     db = SessionLocal()
     try:

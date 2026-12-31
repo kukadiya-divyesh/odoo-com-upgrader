@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Column,
     DateTime,
@@ -45,7 +46,7 @@ class UploadSession(Base):
     id = Column(String(36), primary_key=True, default=new_id)
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     filename = Column(String(512), nullable=False)
-    file_size = Column(Integer, nullable=False)
+    file_size = Column(BigInteger, nullable=False)
     chunk_size = Column(Integer, nullable=False)
     total_chunks = Column(Integer, nullable=False)
     received_chunks = Column(Integer, default=0, nullable=False)
@@ -60,7 +61,7 @@ class Upload(Base):
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     filename = Column(String(512), nullable=False)
     stored_path = Column(String(1024), nullable=False)
-    file_size = Column(Integer, nullable=False)
+    file_size = Column(BigInteger, nullable=False)
     dump_format = Column(String(64), default="unknown", nullable=False)  # zip | plain | custom | unknown
     detected_version = Column(String(16), nullable=True)  # e.g. "19"
     is_enterprise = Column(Boolean, default=False, nullable=False)
@@ -81,7 +82,7 @@ class Migration(Base):
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     upload_id = Column(String(36), ForeignKey("uploads.id"), nullable=True)
     filename = Column(String(512), nullable=False)
-    file_size = Column(Integer, default=0, nullable=False)
+    file_size = Column(BigInteger, default=0, nullable=False)
     source_version = Column(String(16), nullable=False)  # e.g. "19.0"
     target_version = Column(String(16), nullable=False)  # e.g. "20.0"
     migration_type = Column(String(32), default="testing", nullable=False)  # testing | production
@@ -97,7 +98,7 @@ class Migration(Base):
     summary_json = Column(Text, default="{}", nullable=False)
 
     result_path = Column(String(1024), nullable=True)
-    result_size = Column(Integer, nullable=True)
+    result_size = Column(BigInteger, nullable=True)
     duration_seconds = Column(Integer, nullable=True)
     cancel_requested = Column(Boolean, default=False, nullable=False)
 

@@ -52,3 +52,13 @@ def ws_token(current_user: User = Depends(get_current_user)):
         expires_minutes=settings.WS_TOKEN_EXPIRE_MINUTES,
     )
     return {"token": token, "expires_in": settings.WS_TOKEN_EXPIRE_MINUTES * 60}
+
+
+@router.post("/download-token", response_model=WsTokenResponse)
+def download_token(current_user: User = Depends(get_current_user)):
+    token = create_token(
+        current_user.id,
+        token_type="download",
+        expires_minutes=15,
+    )
+    return {"token": token, "expires_in": 15 * 60}

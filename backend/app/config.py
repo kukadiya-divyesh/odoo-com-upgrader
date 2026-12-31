@@ -23,10 +23,24 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024 * 1024  # 10 GB
     FREE_TESTS_LIMIT: int = 100
     REQUIRE_CREDITS: bool = False  # Set True in production when credit billing is enabled
-    BACKUP_RETENTION_DAYS: int = 3
+    BACKUP_RETENTION_DAYS: int = 7
 
-    # Optional real Postgres / Docker runner integration
-    RUNNER_MODE: str = "auto"  # "auto" | "docker" | "local_postgres" | "simulate_with_analysis"
+    # Real Docker / OpenUpgrade runner integration
+    RUNNER_MODE: str = "auto"  # "auto" | "docker" | "simulate_with_analysis"
+    DOCKER_NETWORK: str = "odoo-mig-net"
+    DOCKER_IMAGE_PREFIX: str = "ocu-openupgrade"
+    PG10_CONTAINER: str = "odoo-mig-pg10"
+    PG14_CONTAINER: str = "odoo-mig-pg14"
+    PG16_CONTAINER: str = "odoo-mig-pg16"
+    PG_MIG_USER: str = "odoo"
+    PG_MIG_PASSWORD: str = ""
+    PRE_POST_SCRIPTS_DIR: Path = Path("/opt/odoo-migration/pre_post_scripts")
+    NEUTRALIZE_SQL_PATH: Path = Path("/opt/odoo-migration/scripts/neutralize.sql")
+    MIGRATION_WORK_DIR: Path = DATA_DIR / "runner_work"
+    FAST_PG_THRESHOLD_BYTES: int = 5 * 1024 * 1024 * 1024  # <= 5 GiB uses fast PG tuning
+    LIVE_MAX_TARGET_VERSION: int = 19  # 20.0 blocked until OCA/OpenUpgrade merges core PRs
+
+    # Host / fallback Postgres settings
     PG_HOST: str = "127.0.0.1"
     PG_PORT: int = 5432
     PG_USER: str = "odoo"

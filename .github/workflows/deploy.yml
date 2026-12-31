@@ -89,6 +89,9 @@ jobs:
             cd /opt/odoo-community-upgrader
             git pull origin main
             systemctl restart ocu-backend
+            if systemctl list-unit-files ocu-worker.service | grep -q ocu-worker.service; then
+              systemctl restart ocu-worker
+            fi
             sleep 3
             curl -fsS http://127.0.0.1:8010/api/health
             for path in / /sitemap.xml /robots.txt /llms.txt /llms-full.txt /.well-known/llms.txt /geo-facts.json /migrations /migrate/to-odoo-20 /migrate/odoo-9-to-20 /migrate/odoo-10-to-20; do
